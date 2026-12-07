@@ -1,0 +1,22 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowS3ToSendMessages",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "s3.amazonaws.com"
+      },
+      "Action": "sqs:SendMessage",
+      "Resource": "REPLACE_SQS_QUEUE_ARN",
+      "Condition": {
+        "ArnLike": {
+          "aws:SourceArn": "arn:aws:s3:::REPLACE_BUCKET_NAME"
+        },
+        "StringEquals": {
+          "aws:SourceAccount": "REPLACE_AWS_ACCOUNT_ID"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.user.mapper.UserMapper">
+
+    <!-- 소프트 삭제된 회원은 조회에서 제외한다 (MyBatis는 자동 필터링이 없다) -->
+    <select id="findByProviderAndProviderId" resultType="User">
+        SELECT *
+        FROM users
+        WHERE provider = #{provider}
+          AND provider_id = #{providerId}
+          AND deleted_at IS NULL
+    </select>
+
+    <!--
+      비밀번호 로그인용 조회 (데모/시연 계정).
+
+      ★★ password_hash IS NOT NULL 이 이 쿼리의 핵심이다.
+        구글로 가입한 계정은 그 값이 없으므로 비밀번호를 무엇으로 보내든 여기 잡히지 않는다.
+        소셜 계정이 비밀번호 경로로 뚫릴 여지를 SQL 단에서 없앤다.
+
+      ★ 탈퇴/정지 계정도 뺀다. status 검사를 서비스로 미루면 빠뜨리기 쉽다.
+
+      ⚠️ users.email 은 UNIQUE 가 아니다. 같은 이메일에 해시가 둘 이상 달리면 어느 계정인지
+        정할 수 없으므로 id 순으로 하나만 집는다. 애초에 그런 상태를 만들지 않는 것이 맞다.
+    -->
+    <select id="findByEmailForPasswordLogin" resultType="User">
+        SELECT *
+        FROM users
+        WHERE email = #{email}
+          AND password_hash IS NOT NULL
+          AND status = 'ACTIVE'
+          AND deleted_at IS NULL
+        ORDER BY id
+        LIMIT 1
+    </select>
+
+    <select id="findById" resultType="User">
+        SELECT *
+        FROM users
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </select>
+
+    <!-- created_at / updated_at 은 DB DEFAULT 가 채우므로 명시하지 않는다 -->
+    <insert id="insert" parameterType="User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (provider, provider_id, email, name, profile_image, role, status)
+        VALUES (#{provider}, #{providerId}, #{email}, #{name}, #{profileImage}, #{role}, #{status})
+    </insert>
+
+    <update id="updateLastLoginAt">
+        UPDATE users
+        SET last_login_at = NOW()
+        WHERE id = #{id}
+    </update>
+</mapper>

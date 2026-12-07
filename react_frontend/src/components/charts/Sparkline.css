@@ -1,0 +1,48 @@
+.Sparkline {
+  width: 100%;
+}
+
+.Sparkline--empty {
+  background: var(--bento-bg-subtle);
+  border-radius: 2px;
+}
+
+.Sparkline-svg {
+  width: 100%;
+  display: block;
+}
+
+.Sparkline-line {
+  fill: none;
+  stroke: var(--bento-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* ★ 예전엔 pathLength=100 + stroke-dasharray:100로 "그려지는" 애니메이션을 넣었다.
+     브라우저가 pathLength를 dasharray 정규화에 반영하지 않으면 실제 기하 길이 기준으로
+     100-보임/100-숨김 패턴이 그대로 적용돼 선 중간이 통째로 안 보이는 버그가 났다
+     (Sparkline.tsx 주석 참고). 애니메이션을 다시 넣으려면 실제 길이를 JS로 재서
+     (getTotalLength) dasharray/dashoffset을 그 값 기준으로 설정해야 안전하다. */
+}
+
+.Sparkline-grid {
+  stroke: var(--bento-bg-subtle);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+}
+
+.Sparkline-axis {
+  position: relative;
+  height: 14px;
+  margin-top: 4px;
+}
+
+.Sparkline-axis-label {
+  position: absolute;
+  top: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  color: var(--bento-text-tertiary);
+  white-space: nowrap;
+}

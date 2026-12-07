@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+test_images/
+dbt/logs/
+dbt/target/
+dbt/.user.yml
+superset/.env
+airflow/.env
+skills-lock.json

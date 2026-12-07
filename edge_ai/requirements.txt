@@ -1,0 +1,31 @@
+# 파이프라인은 젯슨에서 ultralytics 공식 Jetson 컨테이너 안에서 돈다 (Dockerfile 참고).
+# 그 이미지가 ultralytics·torch·cv2·numpy·requests를 이미 담고 있어서, 추가로 필요한 것은
+# 아래 하나뿐이다.
+#
+#   docker build -t wildscope:latest .
+#   docker run --rm --runtime nvidia ... wildscope:latest python3 -m pipeline.main --relay
+#
+# TensorRT는 이미지에 없고 `--runtime nvidia`가 호스트 것을 마운트해준다. 그래서 런타임
+# 옵션을 빼면 엔진 로드가 실패한다.
+
+paho-mqtt==2.1.0        # 관측 발행 (MQTT QoS 1, 젯슨-라즈베리 내부 통신 명세서 §5)
+
+# ByteTrack이 쓰는 선형 할당 라이브러리. ultralytics가 없으면 **실행 중에 자동 설치**하는데,
+# 컨테이너를 --user로 돌리면 site-packages에 못 써서 그 자동 설치가 실패한다. 빌드 시점에
+# 넣어두면 실행이 자기 완결되고 매번 설치하는 지연도 없어진다.
+lap==0.5.12
+
+# AprilTag 인식 (combined_main.py). aarch64 휠이 없어 소스 빌드로 가는데 이미지에 cmake가
+# 없어서, Dockerfile이 pip으로 cmake를 먼저 넣는다.
+pupil-apriltags==1.0.4.post11
+
+# 젯슨 -> Pi detection-event 전송(jetson_sender.py). 스풀 비우기를 추론 루프와 같은
+# 프로세스의 백그라운드 스레드에서 async로 돌리므로 필요하다.
+aiohttp==3.14.3
+
+# 컨테이너 기준 이미 포함된 것 (참고용, 별도 설치 불필요)
+#   ultralytics  — 탐지·추적(ByteTrack)
+#   torch 2.10.0
+#   opencv 4.11.0
+#   numpy 1.26.4
+#   requests 2.34.2  — crop 업로드(multipart POST, 명세 §4)

@@ -1,0 +1,813 @@
+include:
+  - local: core_ai/.gitlab-ci.yml
+  - local: telemetry_ingestion/.gitlab-ci.yml
+
+# =========================================================
+# Pipeline creation policy
+# - Merge Request: 변경 서비스의 검증 job만 실행
+# - Default branch push/merge: 검증 후 빌드 및 배포
+# - 일반 브랜치 push: MR 파이프라인과의 중복 방지를 위해 생성하지 않음
+# =========================================================
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - when: never
+
+stages:
+  - test
+  - build
+  - deploy
+
+default:
+  interruptible: true
+
+variables:
+  # =======================================================
+  # AWS
+  # =======================================================
+  AWS_DEFAULT_REGION: "ap-northeast-2"
+  AWS_REGION: "ap-northeast-2"
+  AWS_PAGER: ""
+
+  # =======================================================
+  # Java Backend
+  # =======================================================
+  JAVA_BACKEND_ECR_REPOSITORY: "java-backend"
+  JAVA_BACKEND_ECS_CLUSTER: "waild-scope-cluster"
+  JAVA_BACKEND_ECS_SERVICE: "waild-scope-java-backend-service"
+  JAVA_BACKEND_CONTAINER_NAME: "java_backend"
+
+  # ECS EC2 인스턴스가 x86_64인 경우
+  # Graviton 인스턴스라면 linux/arm64로 변경
+  JAVA_BACKEND_PLATFORM: "linux/amd64"
+
+  # =======================================================
+  # Go Image Collector
+  # 아래 값은 현재 AWS 리소스 이름과 정확히 일치해야 한다.
+  # =======================================================
+  IMAGE_COLLECTOR_ECR_REPOSITORY: "image-collector"
+  IMAGE_COLLECTOR_ECS_CLUSTER: "waild-scope-cluster"
+  IMAGE_COLLECTOR_ECS_SERVICE: "image-collector-service"
+  IMAGE_COLLECTOR_CONTAINER_NAME: "image-collector"
+
+  # ECS EC2 인스턴스가 x86_64인 경우
+  # Graviton 인스턴스라면 linux/arm64로 변경
+  IMAGE_COLLECTOR_PLATFORM: "linux/amd64"
+
+  # =======================================================
+  # Gradle
+  # =======================================================
+  GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle-user-home"
+
+  # =======================================================
+  # Docker-in-Docker / BuildKit
+  # =======================================================
+  DOCKER_HOST: "tcp://docker:2375"
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_DRIVER: "overlay2"
+  BUILDKIT_PROGRESS: "plain"
+
+
+# =========================================================
+# Java Backend Test
+# =========================================================
+java_backend_test:
+  stage: test
+  image: eclipse-temurin:17-jdk-jammy
+
+  cache:
+    key:
+      prefix: "java-backend-gradle"
+      files:
+        - java_backend/gradle/wrapper/gradle-wrapper.properties
+        - java_backend/build.gradle
+    paths:
+      - .gradle-user-home/caches/
+      - .gradle-user-home/wrapper/
+    policy: pull-push
+
+  before_script:
+    - chmod +x java_backend/gradlew
+
+  script:
+    - cd java_backend
+    - >
+      ./gradlew
+      clean
+      test
+      --no-daemon
+      --build-cache
+      --stacktrace
+
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - java_backend/build/test-results/test/*.xml
+    paths:
+      - java_backend/build/reports/tests/test/
+    expire_in: 7 days
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - java_backend/**/*
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - java_backend/**/*
+
+
+# =========================================================
+# Java Backend Build and ECR Push
+# =========================================================
+java_backend_build_push:
+  stage: build
+  image: docker:27.5.1-cli
+
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+
+  needs:
+    - job: java_backend_test
+
+  before_script:
+    - apk add --no-cache aws-cli jq
+    - apk add --no-cache --upgrade expat
+
+    - aws --version
+    - docker version
+    - docker buildx version
+
+    - export AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+    - test -n "$AWS_ACCOUNT_ID"
+    - test "$AWS_ACCOUNT_ID" != "None"
+
+    - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
+    - export IMAGE_TAG_URI="${ECR_REGISTRY}/${JAVA_BACKEND_ECR_REPOSITORY}:${CI_COMMIT_SHA}"
+    - export LATEST_IMAGE_URI="${ECR_REGISTRY}/${JAVA_BACKEND_ECR_REPOSITORY}:latest"
+    - export CACHE_IMAGE_URI="${ECR_REGISTRY}/${JAVA_BACKEND_ECR_REPOSITORY}:buildcache"
+
+    - >
+      aws ecr get-login-password
+      --region "$AWS_DEFAULT_REGION"
+      |
+      docker login
+      --username AWS
+      --password-stdin "$ECR_REGISTRY"
+
+    - >
+      docker buildx create
+      --name gitlab-builder
+      --driver docker-container
+      --use
+
+    - docker buildx inspect --bootstrap
+
+  script:
+    - |
+      docker buildx build \
+        --platform "$JAVA_BACKEND_PLATFORM" \
+        --file java_backend/Dockerfile \
+        --tag "$IMAGE_TAG_URI" \
+        --tag "$LATEST_IMAGE_URI" \
+        --label "org.opencontainers.image.revision=${CI_COMMIT_SHA}" \
+        --label "org.opencontainers.image.source=${CI_PROJECT_URL}" \
+        --cache-from "type=registry,ref=${CACHE_IMAGE_URI}" \
+        --cache-to "type=registry,ref=${CACHE_IMAGE_URI},mode=max,image-manifest=true,oci-mediatypes=true" \
+        --metadata-file build-metadata.json \
+        --provenance=false \
+        --pull \
+        --push \
+        java_backend
+
+    # ECS에는 태그가 아닌 digest를 전달한다.
+    - |
+      IMAGE_DIGEST="$(
+        jq -r '."containerimage.digest"' build-metadata.json
+      )"
+
+      test -n "$IMAGE_DIGEST"
+      test "$IMAGE_DIGEST" != "null"
+
+      IMAGE_URI="${ECR_REGISTRY}/${JAVA_BACKEND_ECR_REPOSITORY}@${IMAGE_DIGEST}"
+
+      echo "Built image tag: ${IMAGE_TAG_URI}"
+      echo "Built image digest: ${IMAGE_URI}"
+
+      printf 'IMAGE_URI=%s\n' "$IMAGE_URI" > build.env
+      printf 'IMAGE_TAG_URI=%s\n' "$IMAGE_TAG_URI" >> build.env
+      printf 'IMAGE_DIGEST=%s\n' "$IMAGE_DIGEST" >> build.env
+
+  after_script:
+    - docker buildx rm gitlab-builder || true
+
+  artifacts:
+    reports:
+      dotenv: build.env
+    paths:
+      - build-metadata.json
+    expire_in: 1 day
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - java_backend/**/*
+
+
+# =========================================================
+# Java Backend ECS Deploy
+# =========================================================
+java_backend_deploy:
+  stage: deploy
+  image: alpine:3.21
+
+  interruptible: false
+  resource_group: production-java-backend
+  timeout: 20m
+
+  needs:
+    - job: java_backend_build_push
+      artifacts: true
+
+  before_script:
+    - apk add --no-cache aws-cli jq
+
+  script:
+    - test -n "$IMAGE_URI"
+
+    # 현재 ECS 서비스가 사용하는 태스크 정의 조회
+    - |
+      CURRENT_TASK_DEFINITION_ARN="$(
+        aws ecs describe-services \
+          --cluster "$JAVA_BACKEND_ECS_CLUSTER" \
+          --services "$JAVA_BACKEND_ECS_SERVICE" \
+          --query 'services[0].taskDefinition' \
+          --output text
+      )"
+
+      test -n "$CURRENT_TASK_DEFINITION_ARN"
+      test "$CURRENT_TASK_DEFINITION_ARN" != "None"
+
+      echo "Current task definition: ${CURRENT_TASK_DEFINITION_ARN}"
+
+      aws ecs describe-task-definition \
+        --task-definition "$CURRENT_TASK_DEFINITION_ARN" \
+        --query taskDefinition \
+        --output json \
+        > task-definition.json
+
+    # 대상 컨테이너 이름이 실제로 존재하는지 검증
+    - |
+      jq -e \
+        --arg CONTAINER_NAME "$JAVA_BACKEND_CONTAINER_NAME" \
+        '.containerDefinitions[]
+         | select(.name == $CONTAINER_NAME)' \
+        task-definition.json \
+        > /dev/null
+
+    # 컨테이너 이미지만 새 digest로 교체
+    - |
+      jq \
+        --arg IMAGE "$IMAGE_URI" \
+        --arg CONTAINER_NAME "$JAVA_BACKEND_CONTAINER_NAME" \
+        '
+        .containerDefinitions |= map(
+          if .name == $CONTAINER_NAME
+          then .image = $IMAGE
+          else .
+          end
+        )
+        | del(
+            .taskDefinitionArn,
+            .revision,
+            .status,
+            .requiresAttributes,
+            .compatibilities,
+            .registeredAt,
+            .registeredBy,
+            .deregisteredAt
+          )
+        ' \
+        task-definition.json \
+        > new-task-definition.json
+
+    # 새 태스크 정의 리비전 등록
+    - |
+      NEW_TASK_DEFINITION_ARN="$(
+        aws ecs register-task-definition \
+          --cli-input-json file://new-task-definition.json \
+          --query 'taskDefinition.taskDefinitionArn' \
+          --output text
+      )"
+
+      test -n "$NEW_TASK_DEFINITION_ARN"
+      test "$NEW_TASK_DEFINITION_ARN" != "None"
+
+      echo "Registered task definition: ${NEW_TASK_DEFINITION_ARN}"
+
+      printf '%s' "$NEW_TASK_DEFINITION_ARN" \
+        > new-task-definition-arn.txt
+
+    # ECS 서비스 업데이트
+    # 배포 실패 시 이전 정상 리비전으로 자동 롤백
+    - |
+      NEW_TASK_DEFINITION_ARN="$(
+        cat new-task-definition-arn.txt
+      )"
+
+      aws ecs update-service \
+        --cluster "$JAVA_BACKEND_ECS_CLUSTER" \
+        --service "$JAVA_BACKEND_ECS_SERVICE" \
+        --task-definition "$NEW_TASK_DEFINITION_ARN" \
+        --health-check-grace-period-seconds 90 \
+        --deployment-configuration \
+          'deploymentCircuitBreaker={enable=true,rollback=true}' \
+        > update-service.json
+
+      echo "Waiting for ECS service deployment..."
+
+      if ! aws ecs wait services-stable \
+        --cluster "$JAVA_BACKEND_ECS_CLUSTER" \
+        --services "$JAVA_BACKEND_ECS_SERVICE"; then
+
+        echo "ECS deployment failed or timed out."
+
+        aws ecs describe-services \
+          --cluster "$JAVA_BACKEND_ECS_CLUSTER" \
+          --services "$JAVA_BACKEND_ECS_SERVICE" \
+          --query 'services[0].{
+            status:status,
+            desiredCount:desiredCount,
+            runningCount:runningCount,
+            pendingCount:pendingCount,
+            taskDefinition:taskDefinition,
+            deployments:deployments,
+            recentEvents:events[0:10]
+          }' \
+          --output json
+
+        exit 1
+      fi
+
+    # 롤백 후 steady 상태가 되어 waiter가 성공하는 경우까지 검증
+    - |
+      EXPECTED_TASK_DEFINITION_ARN="$(
+        cat new-task-definition-arn.txt
+      )"
+
+      ACTIVE_TASK_DEFINITION_ARN="$(
+        aws ecs describe-services \
+          --cluster "$JAVA_BACKEND_ECS_CLUSTER" \
+          --services "$JAVA_BACKEND_ECS_SERVICE" \
+          --query 'services[0].taskDefinition' \
+          --output text
+      )"
+
+      echo "Expected task definition: ${EXPECTED_TASK_DEFINITION_ARN}"
+      echo "Active task definition: ${ACTIVE_TASK_DEFINITION_ARN}"
+
+      if [ "$ACTIVE_TASK_DEFINITION_ARN" != "$EXPECTED_TASK_DEFINITION_ARN" ]; then
+        echo "Deployment was rolled back or another deployment replaced it."
+
+        aws ecs describe-services \
+          --cluster "$JAVA_BACKEND_ECS_CLUSTER" \
+          --services "$JAVA_BACKEND_ECS_SERVICE" \
+          --query 'services[0].events[0:10]' \
+          --output table
+
+        exit 1
+      fi
+
+      echo "Java backend deployment completed successfully."
+
+  environment:
+    name: production/java-backend
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - java_backend/**/*
+
+
+# =========================================================
+# Go Image Collector Test
+# =========================================================
+image_collector_test:
+  stage: test
+  image: golang:1.24-bookworm
+
+  variables:
+    GOMODCACHE: "$CI_PROJECT_DIR/.go/pkg/mod"
+    GOCACHE: "$CI_PROJECT_DIR/.go/build-cache"
+
+  cache:
+    key:
+      prefix: "image-collector-go"
+      files:
+        - image_collector/go.sum
+    paths:
+      - .go/pkg/mod/
+      - .go/build-cache/
+    policy: pull-push
+
+  script:
+    - cd "$CI_PROJECT_DIR/image_collector"
+    - go version
+    - go mod download
+    - go test ./...
+    - go vet ./...
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - image_collector/**/*
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - image_collector/**/*
+
+
+# =========================================================
+# Go Image Collector Build and ECR Push
+# =========================================================
+image_collector_build_push:
+  stage: build
+  image: docker:27.5.1-cli
+
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+
+  # Java/Frontend 작업과 무관하게 Go 테스트가 끝나는 즉시 시작한다.
+  needs:
+    - job: image_collector_test
+
+  before_script:
+    - apk add --no-cache aws-cli jq
+    - apk add --no-cache --upgrade expat
+
+    - aws --version
+    - docker version
+    - docker buildx version
+
+    - export AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+    - test -n "$AWS_ACCOUNT_ID"
+    - test "$AWS_ACCOUNT_ID" != "None"
+
+    - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
+    - export IMAGE_TAG_URI="${ECR_REGISTRY}/${IMAGE_COLLECTOR_ECR_REPOSITORY}:${CI_COMMIT_SHA}"
+    - export LATEST_IMAGE_URI="${ECR_REGISTRY}/${IMAGE_COLLECTOR_ECR_REPOSITORY}:latest"
+    - export CACHE_IMAGE_URI="${ECR_REGISTRY}/${IMAGE_COLLECTOR_ECR_REPOSITORY}:buildcache"
+
+    - >
+      aws ecr get-login-password
+      --region "$AWS_DEFAULT_REGION"
+      |
+      docker login
+      --username AWS
+      --password-stdin "$ECR_REGISTRY"
+
+    - >
+      docker buildx create
+      --name image-collector-builder
+      --driver docker-container
+      --use
+
+    - docker buildx inspect --bootstrap
+
+  script:
+    - |
+      docker buildx build \
+        --platform "$IMAGE_COLLECTOR_PLATFORM" \
+        --file image_collector/Dockerfile \
+        --tag "$IMAGE_TAG_URI" \
+        --tag "$LATEST_IMAGE_URI" \
+        --label "org.opencontainers.image.revision=${CI_COMMIT_SHA}" \
+        --label "org.opencontainers.image.source=${CI_PROJECT_URL}" \
+        --cache-from "type=registry,ref=${CACHE_IMAGE_URI}" \
+        --cache-to "type=registry,ref=${CACHE_IMAGE_URI},mode=max,image-manifest=true,oci-mediatypes=true" \
+        --metadata-file image-collector-build-metadata.json \
+        --provenance=false \
+        --pull \
+        --push \
+        image_collector
+
+    # ECS에는 변경 가능한 태그 대신 빌드 결과 digest를 전달한다.
+    - |
+      IMAGE_DIGEST="$(
+        jq -r '."containerimage.digest"' image-collector-build-metadata.json
+      )"
+
+      test -n "$IMAGE_DIGEST"
+      test "$IMAGE_DIGEST" != "null"
+
+      IMAGE_COLLECTOR_IMAGE_URI="${ECR_REGISTRY}/${IMAGE_COLLECTOR_ECR_REPOSITORY}@${IMAGE_DIGEST}"
+
+      echo "Built image tag: ${IMAGE_TAG_URI}"
+      echo "Built image digest: ${IMAGE_COLLECTOR_IMAGE_URI}"
+
+      printf 'IMAGE_COLLECTOR_IMAGE_URI=%s\n' "$IMAGE_COLLECTOR_IMAGE_URI" > image-collector-build.env
+      printf 'IMAGE_COLLECTOR_IMAGE_TAG_URI=%s\n' "$IMAGE_TAG_URI" >> image-collector-build.env
+      printf 'IMAGE_COLLECTOR_IMAGE_DIGEST=%s\n' "$IMAGE_DIGEST" >> image-collector-build.env
+
+  after_script:
+    - docker buildx rm image-collector-builder || true
+
+  artifacts:
+    reports:
+      dotenv: image-collector-build.env
+    paths:
+      - image-collector-build-metadata.json
+    expire_in: 1 day
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - image_collector/**/*
+
+
+# =========================================================
+# Go Image Collector ECS Deploy
+# =========================================================
+image_collector_deploy:
+  stage: deploy
+  image: alpine:3.21
+
+  interruptible: false
+  resource_group: production-image-collector
+  timeout: 20m
+
+  # Java/Frontend 배포와 무관하게 Go 이미지 빌드가 끝나면 배포한다.
+  needs:
+    - job: image_collector_build_push
+      artifacts: true
+
+  before_script:
+    - apk add --no-cache aws-cli jq
+
+  script:
+    - test -n "$IMAGE_COLLECTOR_IMAGE_URI"
+
+    # 현재 Image Collector 서비스가 사용하는 태스크 정의 조회
+    - |
+      CURRENT_TASK_DEFINITION_ARN="$(
+        aws ecs describe-services \
+          --cluster "$IMAGE_COLLECTOR_ECS_CLUSTER" \
+          --services "$IMAGE_COLLECTOR_ECS_SERVICE" \
+          --query 'services[0].taskDefinition' \
+          --output text
+      )"
+
+      test -n "$CURRENT_TASK_DEFINITION_ARN"
+      test "$CURRENT_TASK_DEFINITION_ARN" != "None"
+
+      echo "Current task definition: ${CURRENT_TASK_DEFINITION_ARN}"
+
+      aws ecs describe-task-definition \
+        --task-definition "$CURRENT_TASK_DEFINITION_ARN" \
+        --query taskDefinition \
+        --output json \
+        > image-collector-task-definition.json
+
+    # 대상 컨테이너 이름이 실제 태스크 정의에 존재하는지 검증
+    - |
+      if ! jq -e \
+        --arg CONTAINER_NAME "$IMAGE_COLLECTOR_CONTAINER_NAME" \
+        '.containerDefinitions[] | select(.name == $CONTAINER_NAME)' \
+        image-collector-task-definition.json \
+        > /dev/null; then
+
+        echo "Container '${IMAGE_COLLECTOR_CONTAINER_NAME}' was not found."
+        echo "Containers in the current task definition:"
+        jq -r '.containerDefinitions[].name' image-collector-task-definition.json
+        exit 1
+      fi
+
+    # 지정한 컨테이너 이미지만 새 digest로 교체
+    - |
+      jq \
+        --arg IMAGE "$IMAGE_COLLECTOR_IMAGE_URI" \
+        --arg CONTAINER_NAME "$IMAGE_COLLECTOR_CONTAINER_NAME" \
+        '
+        .containerDefinitions |= map(
+          if .name == $CONTAINER_NAME
+          then .image = $IMAGE
+          else .
+          end
+        )
+        | del(
+            .taskDefinitionArn,
+            .revision,
+            .status,
+            .requiresAttributes,
+            .compatibilities,
+            .registeredAt,
+            .registeredBy,
+            .deregisteredAt
+          )
+        ' \
+        image-collector-task-definition.json \
+        > new-image-collector-task-definition.json
+
+    # 새 태스크 정의 리비전 등록
+    - |
+      NEW_TASK_DEFINITION_ARN="$(
+        aws ecs register-task-definition \
+          --cli-input-json file://new-image-collector-task-definition.json \
+          --query 'taskDefinition.taskDefinitionArn' \
+          --output text
+      )"
+
+      test -n "$NEW_TASK_DEFINITION_ARN"
+      test "$NEW_TASK_DEFINITION_ARN" != "None"
+
+      echo "Registered task definition: ${NEW_TASK_DEFINITION_ARN}"
+      printf '%s' "$NEW_TASK_DEFINITION_ARN" > new-image-collector-task-definition-arn.txt
+
+    # ECS 서비스 업데이트. 실패하면 ECS deployment circuit breaker가 롤백한다.
+    - |
+      NEW_TASK_DEFINITION_ARN="$(cat new-image-collector-task-definition-arn.txt)"
+
+      aws ecs update-service \
+        --cluster "$IMAGE_COLLECTOR_ECS_CLUSTER" \
+        --service "$IMAGE_COLLECTOR_ECS_SERVICE" \
+        --task-definition "$NEW_TASK_DEFINITION_ARN" \
+        --health-check-grace-period-seconds 90 \
+        --deployment-configuration \
+          'deploymentCircuitBreaker={enable=true,rollback=true}' \
+        > image-collector-update-service.json
+
+      echo "Waiting for Image Collector ECS service deployment..."
+
+      if ! aws ecs wait services-stable \
+        --cluster "$IMAGE_COLLECTOR_ECS_CLUSTER" \
+        --services "$IMAGE_COLLECTOR_ECS_SERVICE"; then
+
+        echo "Image Collector ECS deployment failed or timed out."
+
+        aws ecs describe-services \
+          --cluster "$IMAGE_COLLECTOR_ECS_CLUSTER" \
+          --services "$IMAGE_COLLECTOR_ECS_SERVICE" \
+          --query 'services[0].{
+            status:status,
+            desiredCount:desiredCount,
+            runningCount:runningCount,
+            pendingCount:pendingCount,
+            taskDefinition:taskDefinition,
+            deployments:deployments,
+            recentEvents:events[0:10]
+          }' \
+          --output json
+
+        exit 1
+      fi
+
+    # waiter가 롤백된 steady state를 성공으로 보지 않도록 활성 리비전까지 검증
+    - |
+      EXPECTED_TASK_DEFINITION_ARN="$(cat new-image-collector-task-definition-arn.txt)"
+
+      ACTIVE_TASK_DEFINITION_ARN="$(
+        aws ecs describe-services \
+          --cluster "$IMAGE_COLLECTOR_ECS_CLUSTER" \
+          --services "$IMAGE_COLLECTOR_ECS_SERVICE" \
+          --query 'services[0].taskDefinition' \
+          --output text
+      )"
+
+      echo "Expected task definition: ${EXPECTED_TASK_DEFINITION_ARN}"
+      echo "Active task definition: ${ACTIVE_TASK_DEFINITION_ARN}"
+
+      if [ "$ACTIVE_TASK_DEFINITION_ARN" != "$EXPECTED_TASK_DEFINITION_ARN" ]; then
+        echo "Deployment was rolled back or another deployment replaced it."
+
+        aws ecs describe-services \
+          --cluster "$IMAGE_COLLECTOR_ECS_CLUSTER" \
+          --services "$IMAGE_COLLECTOR_ECS_SERVICE" \
+          --query 'services[0].events[0:10]' \
+          --output table
+
+        exit 1
+      fi
+
+      echo "Go Image Collector deployment completed successfully."
+
+  environment:
+    name: production/image-collector
+    url: "https://collector.waildscope.site:8443"
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - image_collector/**/*
+
+
+# =========================================================
+# Frontend Build
+# =========================================================
+frontend_build:
+  stage: build
+  image: node:22-bookworm-slim
+
+  # Java/Go 테스트와 관계없이 프론트엔드 빌드를 즉시 시작한다.
+  needs: []
+
+  variables:
+    NPM_CONFIG_CACHE: "$CI_PROJECT_DIR/.npm"
+
+  cache:
+    key:
+      files:
+        - react_frontend/package-lock.json
+    paths:
+      - .npm/
+    policy: pull-push
+
+  script:
+    - cd "$CI_PROJECT_DIR/react_frontend"
+    - npm ci --prefer-offline --no-audit
+    - npm run build
+    - test -f build/index.html
+
+  artifacts:
+    paths:
+      - react_frontend/build/
+    expire_in: 1 day
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - react_frontend/**/*
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - react_frontend/**/*
+
+
+# =========================================================
+# Frontend S3 / CloudFront Deploy
+# =========================================================
+frontend_deploy:
+  stage: deploy
+
+  image:
+    name: public.ecr.aws/aws-cli/aws-cli:latest
+    entrypoint: [""]
+
+  interruptible: false
+  resource_group: production-frontend
+
+  needs:
+    - job: frontend_build
+      artifacts: true
+
+  script:
+    - test -n "$FRONTEND_BUCKET"
+    - test -n "$CLOUDFRONT_DISTRIBUTION_ID"
+    - test -f react_frontend/build/index.html
+
+    - |
+      aws s3 sync \
+        react_frontend/build/ \
+        "s3://${FRONTEND_BUCKET}" \
+        --delete \
+        --exclude "static/*" \
+        --cache-control "no-cache,no-store,must-revalidate" \
+        --only-show-errors
+
+    - |
+      if [ -d react_frontend/build/static ]; then
+        aws s3 sync \
+          react_frontend/build/static/ \
+          "s3://${FRONTEND_BUCKET}/static/" \
+          --delete \
+          --cache-control "public,max-age=31536000,immutable" \
+          --only-show-errors
+      fi
+
+    - |
+      INVALIDATION_ID="$(
+        aws cloudfront create-invalidation \
+          --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+          --paths \
+            "/" \
+            "/index.html" \
+            "/asset-manifest.json" \
+            "/manifest.json" \
+            "/service-worker.js" \
+          --query 'Invalidation.Id' \
+          --output text
+      )"
+
+      test -n "$INVALIDATION_ID"
+      test "$INVALIDATION_ID" != "None"
+
+      echo "CloudFront invalidation created: ${INVALIDATION_ID}"
+
+  environment:
+    name: production/frontend
+    url: "https://d10shq01q5xv44.cloudfront.net"
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - react_frontend/**/*

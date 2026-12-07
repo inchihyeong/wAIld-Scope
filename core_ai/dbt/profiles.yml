@@ -1,0 +1,11 @@
+core_ai_analytics:
+  target: clickhouse
+  outputs:
+    clickhouse:
+      type: clickhouse
+      schema: "{{ env_var('CLICKHOUSE_DATABASE', 'core_ai') }}"
+      host: "{{ env_var('CLICKHOUSE_HOST') }}"
+      port: "{{ env_var('CLICKHOUSE_PORT', '8443') | int }}"
+      user: "{{ env_var('CLICKHOUSE_USERNAME') }}"
+      password: "{{ env_var('CLICKHOUSE_PASSWORD') }}"
+      secure: "{{ env_var('CLICKHOUSE_SECURE', 'true') | as_bool }}"

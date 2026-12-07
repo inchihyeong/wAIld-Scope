@@ -1,0 +1,40 @@
+# PROVISIONAL LABELS - individual_id is inferred from the file naming, not confirmed.
+#
+# Grouping basis: the numeric prefix. Files sharing a prefix share a session -
+# same coat state, same background, same light - and were visually checked to be
+# the same animal (1 / 2 / 3-1 vs 3-5 / 4 / 5-1 compared by eye).
+#
+# The five groups are unmistakably five different animals:
+#   A  forest camera trap (UOVision, 2022-04-19 07:38, 11C). Large open rosettes.
+#   B  wet coat in grass. Markings almost washed out - worst case for Re-ID.
+#   C  photographer series on mud/rock (watermark "Kim Hyun-tae 2003.10.5").
+#      Dense vertical chest stripes, sharpest markings in the set.
+#   D  snow, winter coat, hunched. Markings muted by fur volume.
+#   E  night flash close-up in a tree. Face and chest markings crisp.
+#
+# CAVEAT - every POSITIVE pair here is also same-scene, because each group is one
+# session. A model scoring the background rather than the animal will therefore
+# look good on positives. Read the scene-confound section of the report before
+# trusting any margin from this file.
+image,individual_id,species,scene_id
+leopard_cat/1.jpg,leopard_cat_A,leopard_cat,forest_trapcam_20220419
+leopard_cat/2.jpeg,leopard_cat_B,leopard_cat,grass_wet
+leopard_cat/2-1.jpeg,leopard_cat_B,leopard_cat,grass_wet
+leopard_cat/2-2.jpeg,leopard_cat_B,leopard_cat,grass_wet
+leopard_cat/2-3.jpeg,leopard_cat_B,leopard_cat,grass_wet
+leopard_cat/2-4.jpeg,leopard_cat_B,leopard_cat,grass_wet
+leopard_cat/3-1.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-2.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-3.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-4.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-5.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-6.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-7.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-8.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/4.jpg,leopard_cat_D,leopard_cat,snow
+leopard_cat/5-1.jpg,leopard_cat_E,leopard_cat,tree_night
+leopard_cat/5-2.jpg,leopard_cat_E,leopard_cat,tree_night
+leopard_cat/5-3.jpg,leopard_cat_E,leopard_cat,tree_night
+leopard_cat/5-4.jpg,leopard_cat_E,leopard_cat,tree_night
+leopard_cat/5-5.jpg,leopard_cat_E,leopard_cat,tree_night
+leopard_cat/5-6.jpg,leopard_cat_E,leopard_cat,tree_night

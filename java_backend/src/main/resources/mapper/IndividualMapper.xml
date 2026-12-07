@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.individual.mapper.IndividualMapper">
+
+    <!--
+      개체(animal_individuals). 정본은 docs/API_SPEC.md 6장.
+
+      record 매핑은 생성자 파라미터 "이름" 으로 붙는다
+      (arg-name-based-constructor-auto-mapping=true). 조회 컬럼에 카멜케이스 별칭 필수.
+
+      XML 주석 안에 하이픈 2개를 쓸 수 없다. SAXParseException 으로 기동이 터진다.
+    -->
+
+    <!--
+      ★ MERGED 를 항상 뺀다. 조건이 아니라 고정이다.
+        병합된 개체가 목록에 남으면 같은 동물이 카드 두 장으로 보인다.
+        행 자체는 지우지 않는다 (판단 이력 보존, schema.sql 6번).
+    -->
+    <sql id="searchWhere">
+        WHERE ai.team_id = #{c.teamId}
+          AND ai.deleted_at IS NULL
+          AND ai.status &lt;&gt; 'MERGED'
+        <if test="c.species != null">
+            AND ai.species = #{c.species}
+        </if>
+        <if test="c.status != null">
+            AND ai.status = #{c.status}
+        </if>
+        <if test="c.q != null">
+            AND (   ai.label    LIKE CONCAT('%', #{c.q}, '%') ESCAPE '!'
+                 OR ai.nickname LIKE CONCAT('%', #{c.q}, '%') ESCAPE '!'
+                 OR ai.species  LIKE CONCAT('%', #{c.q}, '%') ESCAPE '!')
+        </if>
+    </sql>
+
+    <!--
+      기간(from/to)이 오면 seenCount 를 그 기간 안에서 다시 센다.
+
+      ★ seenCount 는 "몇 번 봤나" 라 관측 단위다. COUNT(*) 로 세면 트래커가 한 번의 방문을
+        트랙 3개로 쪼갠 걸 "3번 봤다" 로 읽는다 - 활동량 추정이 통째로 틀어진다.
+        COALESCE 이유는 DetectionStatsMapper.xml 의 observationCount 주석 참고.
+
+      ★ 쿼리를 두 갈래로 나눈 이유: 누적값은 컬럼(seen_count)에 이미 있어서 기간이 없을 때
+        조인이 통째로 필요 없다. 기간 집계용 generated column 을 두는 안은 버렸다 -
+        tz 가 파라미터인데 컬럼은 하나뿐이라 특정 시간대로 고정돼 계약과 어긋난다 (TODO.md A-14).
+
+      ★ 기간 조건은 반열림 [from, to) 다. 감지 목록과 같은 규칙이라 경계 건이 양쪽에 겹치지 않는다.
+
+      ★ FALSE_POSITIVE 는 빼고 센다. 오탐은 동물이 아니었으므로 그 개체를 봤다고 할 수 없다.
+    -->
+    <select id="search" resultType="IndividualSummaryResponse">
+        SELECT ai.id                                AS id,
+               ai.species                           AS species,
+               ai.label                             AS label,
+               ai.nickname                          AS nickname,
+               ai.status                            AS status,
+        <choose>
+            <when test="c.hasPeriod()">
+               COALESCE(p.seenCount, 0)             AS seenCount,
+               p.firstSeenAt                        AS firstSeenAt,
+               p.lastSeenAt                         AS lastSeenAt
+            </when>
+            <otherwise>
+               ai.seen_count                        AS seenCount,
+               ai.first_seen_at                     AS firstSeenAt,
+               ai.last_seen_at                      AS lastSeenAt
+            </otherwise>
+        </choose>
+        FROM animal_individuals ai
+        <if test="c.hasPeriod()">
+            LEFT JOIN (
+                SELECT d.individual_id     AS individualId,
+                       COUNT(DISTINCT COALESCE(d.encounter_id, d.id)) AS seenCount,
+                       MIN(d.detected_at)  AS firstSeenAt,
+                       MAX(d.detected_at)  AS lastSeenAt
+                FROM detections d
+                WHERE d.team_id = #{c.teamId}
+                  AND d.individual_id IS NOT NULL
+                  AND d.verification_status &lt;&gt; 'FALSE_POSITIVE'
+                  AND d.detected_at &gt;= #{c.from}
+                  AND d.detected_at &lt;  #{c.to}
+                GROUP BY d.individual_id
+            ) p ON p.individualId = ai.id
+        </if>
+        <include refid="searchWhere"/>
+        ORDER BY lastSeenAt DESC, ai.id DESC
+        LIMIT #{c.limit} OFFSET #{c.offset}
+    </select>
+
+    <select id="countBy" resultType="long">
+        SELECT COUNT(*)
+        FROM animal_individuals ai
+        <include refid="searchWhere"/>
+    </select>
+
+    <!--
+      AnimalIndividual 은 setter 가 없다. 생성자 파라미터 이름으로 붙으므로 별칭을 맞춘다.
+      embedding(BLOB)·features 는 일부러 안 가져온다 - 쓰지 않는데 매 조회마다 실어 나를 이유가 없다.
+    -->
+    <sql id="individualColumns">
+               ai.id               AS id,
+               ai.team_id          AS teamId,
+               ai.species          AS species,
+               ai.label            AS label,
+               ai.source_animal_id AS sourceAnimalId,
+               ai.nickname         AS nickname,
+               ai.status           AS status,
+               ai.seen_count       AS seenCount,
+               ai.first_seen_at    AS firstSeenAt,
+               ai.last_seen_at     AS lastSeenAt,
+               ai.merged_into_id   AS mergedIntoId,
+               ai.created_at       AS createdAt,
+               ai.updated_at       AS updatedAt,
+               ai.deleted_at       AS deletedAt
+    </sql>
+
+    <select id="findById" resultType="AnimalIndividual">
+        SELECT <include refid="individualColumns"/>
+        FROM animal_individuals ai
+        WHERE ai.id = #{id}
+          AND ai.deleted_at IS NULL
+    </select>
+
+    <!--
+      Core AI animalId 로 개체 찾기 (수신 경로).
+
+      ★ status 로 거르지 않는다. MERGED 개체도 찾아야 한다 - 저쪽이 우리 병합을 모르고
+        옛 animalId 로 계속 보내면, 못 찾은 것으로 처리했을 때 같은 동물의 카드가 또 생긴다.
+        사슬을 따라가는 것은 서비스가 findById 로 한다.
+
+      ★ deleted_at 은 거른다. 지워진 개체에 새 감지를 붙이면 목록에 안 보이는 곳으로
+        감지가 사라진다. 이 경우는 새로 만드는 게 맞다 - uk_indiv_source 가 걸리지만
+        소프트 삭제라 행이 남아 있어서다.
+        ⚠️ 그래서 개체를 삭제하는 API 가 생기면 source_animal_id 를 같이 NULL 로 비워야 한다.
+           지금은 삭제 API 자체가 없어 도달하지 않는 경로다.
+    -->
+    <select id="findBySourceAnimalId" resultType="AnimalIndividual">
+        SELECT <include refid="individualColumns"/>
+        FROM animal_individuals ai
+        WHERE ai.team_id = #{teamId}
+          AND ai.source_animal_id = #{sourceAnimalId}
+          AND ai.deleted_at IS NULL
+    </select>
+
+    <select id="findSummaryById" resultType="IndividualSummaryResponse">
+        SELECT ai.id            AS id,
+               ai.species       AS species,
+               ai.label         AS label,
+               ai.nickname      AS nickname,
+               ai.status        AS status,
+               ai.seen_count    AS seenCount,
+               ai.first_seen_at AS firstSeenAt,
+               ai.last_seen_at  AS lastSeenAt
+        FROM animal_individuals ai
+        WHERE ai.id = #{id}
+          AND ai.deleted_at IS NULL
+    </select>
+
+    <!--
+      ★ deleted_at / status 를 걸러내지 않는다. 삭제·병합된 개체까지 세야
+        번호가 재사용되지 않는다. 옛 개체의 감지 이력이 새 개체 것으로 보이면 안 된다.
+    -->
+    <select id="countByTeamAndSpecies" resultType="int">
+        SELECT COUNT(*)
+        FROM animal_individuals
+        WHERE team_id = #{teamId}
+          AND species = #{species}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="i.id">
+        INSERT INTO animal_individuals (team_id, species, label, source_animal_id, nickname, status)
+        VALUES (#{i.teamId}, #{i.species}, #{i.label}, #{i.sourceAnimalId}, #{i.nickname}, #{i.status})
+    </insert>
+
+    <!--
+      ★ nickname 을 SET 절에서 통째로 빼는 분기가 있다.
+        안 나누면 상태만 바꾸려는 요청이 별명을 null 로 덮어쓴다.
+        로봇 deviceId 수정과 같은 규칙이다 (null=유지 / 빈문자열=해제).
+    -->
+    <update id="update">
+        UPDATE animal_individuals
+        <set>
+            <if test="changeNickname">
+                nickname = #{nickname},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+        </set>
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+    <!--
+      파생값 재계산. 증감이 아니라 다시 센다 - 해제·병합이 있어 +1 로는 못 맞춘다.
+      FALSE_POSITIVE 제외 기준은 대시보드 집계와 같다.
+
+      ★ seen_count 는 관측 횟수다 (위 search 의 기간 집계와 같은 기준이어야 한다).
+        한쪽만 DISTINCT 면 기간 필터를 켰다 껐다 할 때 같은 개체의 숫자가 달라진다.
+    -->
+    <update id="refreshStats">
+        UPDATE animal_individuals ai
+        SET ai.seen_count = (SELECT COUNT(DISTINCT COALESCE(d.encounter_id, d.id))
+                             FROM detections d
+                             WHERE d.individual_id = ai.id
+                               AND d.verification_status &lt;&gt; 'FALSE_POSITIVE'),
+            ai.first_seen_at = (SELECT MIN(d.detected_at)
+                                FROM detections d
+                                WHERE d.individual_id = ai.id
+                                  AND d.verification_status &lt;&gt; 'FALSE_POSITIVE'),
+            ai.last_seen_at = (SELECT MAX(d.detected_at)
+                               FROM detections d
+                               WHERE d.individual_id = ai.id
+                                 AND d.verification_status &lt;&gt; 'FALSE_POSITIVE')
+        WHERE ai.id = #{id}
+    </update>
+
+    <update id="markMerged">
+        UPDATE animal_individuals
+        SET status         = 'MERGED',
+            merged_into_id = #{targetId}
+        WHERE id = #{id}
+          AND deleted_at IS NULL
+    </update>
+
+</mapper>

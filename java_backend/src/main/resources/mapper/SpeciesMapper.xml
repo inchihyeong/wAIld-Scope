@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.species.mapper.SpeciesMapper">
+
+    <!--
+      종 마스터 조회 (GET /species). 정본은 docs/API_SPEC.md 5.1.
+      record DTO 매핑이라 조회 컬럼에 카멜케이스 별칭 필수.
+    -->
+
+    <select id="findAll" resultType="SpeciesResponse">
+        SELECT s.code            AS species,
+               s.label_ko        AS nameKo,
+               s.name_en         AS nameEn,
+               s.scientific_name AS scientificName,
+               s.display_order   AS displayOrder,
+               NULL              AS count
+        FROM species s
+        ORDER BY s.display_order, s.code
+    </select>
+
+    <!--
+      팀에서 실제 탐지된 종 + 건수.
+
+      ★ detections 를 기준으로 잡고 species 를 LEFT JOIN 한다. 반대로 하면
+        마스터에 없는 코드(AI 어휘 미확정 상태에서 새로 들어온 종)가 통째로 빠진다.
+        그 경우 nameKo 자리에 코드를 그대로 내보내 화면이 깨지지 않게 한다.
+
+      ★ 표시·집계는 COALESCE(species_corrected, species) 를 쓴다.
+        사람이 종을 고쳤으면 정정값 기준으로 세어야 통계와 목록이 어긋나지 않는다.
+
+      ★ FALSE_POSITIVE 는 뺀다. 사람이 "오탐" 이라고 지운 건이 필터 목록에 남으면
+        고르는 순간 결과가 0건이라 사용자가 혼란스럽다.
+    -->
+    <select id="findObservedByTeamId" resultType="SpeciesResponse">
+        SELECT obs.species                        AS species,
+               COALESCE(s.label_ko, obs.species)  AS nameKo,
+               s.name_en                          AS nameEn,
+               s.scientific_name                  AS scientificName,
+               s.display_order                    AS displayOrder,
+               obs.cnt                            AS count
+        FROM (SELECT COALESCE(d.species_corrected, d.species) AS species,
+                     COUNT(*) AS cnt
+              FROM detections d
+              WHERE d.team_id = #{teamId}
+                AND d.verification_status &lt;&gt; 'FALSE_POSITIVE'
+                AND COALESCE(d.species_corrected, d.species) IS NOT NULL
+              GROUP BY 1) obs
+        LEFT JOIN species s ON s.code = obs.species
+        ORDER BY obs.cnt DESC, obs.species
+    </select>
+
+    <!--
+      미지 종 자동 등록 (TODO.md A-18).
+
+      진입 경로가 둘이다 — Core AI 수신, 그리고 사람이 검수에서 자유 입력으로 적은 종.
+      둘 다 여기를 탄다.
+    -->
+
+    <select id="existsByCode" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM species WHERE code = #{code})
+    </select>
+
+    <select id="findMaxDisplayOrder" resultType="int">
+        SELECT COALESCE(MAX(display_order), 0) FROM species
+    </select>
+
+    <!--
+      ★ label_ko 에 코드를 그대로 넣는다. 컬럼이 NOT NULL 인데 국명을 알 방법이 없어서다.
+        조회 쪽이 이미 COALESCE(label_ko, code) 로 폴백하므로 화면 동작은 같고,
+        나중에 연구자가 국명을 채워 넣으면 그때부터 한글로 보인다.
+
+      ★ display_order 는 새 종이 프론트 팔레트에서 받을 색 자리다.
+        max+1 이라 한번 정해지면 안 바뀐다 - 종의 색이 고정되려면 이 값이 안정적이어야 한다.
+
+      ★ INSERT IGNORE: 동시에 같은 종을 등록해도 뒤에 온 쪽이 조용히 무시된다.
+        code 가 PK 라 중복이 막힌다.
+    -->
+    <insert id="insertIfAbsent">
+        INSERT IGNORE INTO species (code, label_ko, display_order)
+        VALUES (#{code}, #{code}, #{displayOrder})
+    </insert>
+
+    <!--
+      종 등록·수정 (POST /species, PUT /species/{code}).
+
+      ★ 자동 등록(insertIfAbsent)이 label_ko 에 코드를 그대로 넣기 때문에 필요해진 경로다.
+        드롭다운에 chicken 같은 영문이 한글 자리에 그대로 노출되던 것을 여기서 고친다.
+    -->
+
+    <select id="findByCode" resultType="SpeciesResponse">
+        SELECT s.code            AS species,
+               s.label_ko        AS nameKo,
+               s.name_en         AS nameEn,
+               s.scientific_name AS scientificName,
+               s.display_order   AS displayOrder,
+               NULL              AS count
+        FROM species s
+        WHERE s.code = #{code}
+    </select>
+
+    <!--
+      ★ INSERT IGNORE 를 쓰지 않는다. 위 insertIfAbsent 와 다른 점이 이것뿐이다.
+        중복을 삼키면 사용자는 "등록됐다" 고 보는데 국명은 그대로라, 왜 안 바뀌는지 알 수 없다.
+        code 가 PK 라 중복이면 DuplicateKeyException 이 올라오고 서비스가 409 로 바꾼다.
+
+      ★ display_order 는 insertIfAbsent 와 같은 규칙(max+1)이다.
+        두 경로가 다른 규칙을 쓰면 어느 경로로 등록됐느냐에 따라 종의 색이 달라진다.
+    -->
+    <insert id="insertWithLabel">
+        INSERT INTO species (code, label_ko, display_order)
+        VALUES (#{code}, #{nameKo}, #{displayOrder})
+    </insert>
+
+    <!--
+      ★ label_ko 만 바꾼다. code 는 PK 이자 detections.species 가 문자열로 가리키는 값이라
+        (FK 가 없다) 바꾸면 기존 관측이 통째로 마스터에서 떨어져 나간다.
+        display_order 도 안 건드린다 - 바뀌면 종의 색이 바뀐다.
+    -->
+    <update id="updateNameKo">
+        UPDATE species
+        SET label_ko = #{nameKo}
+        WHERE code = #{code}
+    </update>
+
+</mapper>

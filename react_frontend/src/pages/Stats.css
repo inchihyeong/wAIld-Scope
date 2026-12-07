@@ -1,0 +1,721 @@
+.Stats {
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+  background: var(--bento-bg-page);
+}
+
+.Stats-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+.Stats-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 32px;
+  text-align: center;
+  color: var(--bento-text-secondary);
+}
+
+.Stats-status-error {
+  max-width: 420px;
+  color: #a7344c;
+}
+
+.Stats-status-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.Stats-status-button {
+  padding: 9px 17px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.Stats-status-button--secondary {
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+}
+
+.Stats-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1600px;
+  padding: 24px;
+}
+
+.Stats-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.Stats-heading {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -0.32px;
+  color: var(--bento-text-primary);
+}
+
+/* 팀 이름 길이가 늘어나도 옆 요소를 밀어내지 않도록 폭을 고정 상한으로 잡고,
+   넘치는 이름은 말줄임한다(필터 바가 아니라 이 줄에 붙어 있으므로 필터 요소들의
+   줄바꿈에도 더 이상 영향을 주지 않는다). */
+.Stats-heading-team {
+  flex-shrink: 0;
+  max-width: 240px;
+  overflow: hidden;
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.Stats-error {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid rgba(167, 52, 76, 0.3);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(167, 52, 76, 0.08);
+  font-size: 13px;
+  color: #a7344c;
+}
+
+/* 필터 바 (Figma Section 1) */
+
+.Stats-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid var(--bento-border);
+}
+
+.Stats-team-name {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.65px;
+  color: var(--bento-text-primary);
+}
+
+.Stats-team-switcher {
+  font-size: 13px;
+  letter-spacing: 0.65px;
+  color: var(--bento-text-primary);
+}
+
+.Stats-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: 1 0 0;
+  flex-wrap: wrap;
+}
+
+.Stats-period-presets {
+  display: flex;
+  gap: 4px;
+}
+
+.Stats-period-button {
+  padding: 5px 13px;
+  border: 1px solid var(--bento-border);
+  border-radius: 2px;
+  background: var(--bento-bg-subtle);
+  font: inherit;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.55px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+}
+
+.Stats-period-button--active {
+  border-color: var(--bento-accent-dark);
+  background: var(--bento-accent-dark);
+  color: #fff;
+}
+
+.Stats-custom-range {
+  position: relative;
+}
+
+.Stats-custom-range-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 200px;
+  padding: 14px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+}
+
+.Stats-custom-range-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+}
+
+.Stats-custom-range-field input {
+  padding: 6px 8px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: 2px;
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+  box-sizing: border-box;
+}
+
+.Stats-custom-range-apply {
+  padding: 7px 13px;
+  border: none;
+  border-radius: 2px;
+  background: var(--bento-accent-dark);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  cursor: pointer;
+}
+
+.Stats-custom-range-apply:disabled {
+  background: var(--bento-border-strong);
+  cursor: not-allowed;
+}
+
+.Stats-date-range {
+  padding: 7px 13px;
+  border: 1px solid var(--bento-border);
+  border-radius: 2px;
+  background: var(--bento-bg-subtle);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.65px;
+  color: var(--bento-text-primary);
+  white-space: nowrap;
+}
+
+.Stats-species-select {
+  padding: 7px 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 2px 2px 0 0;
+  background: var(--bento-bg-subtle);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.65px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+}
+
+.Stats-tz-badge {
+  flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+  color: var(--bento-text-secondary);
+}
+
+.Stats-moon-badge {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--bento-border);
+  border-radius: 2px;
+  background: var(--bento-bg-subtle);
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  white-space: nowrap;
+}
+
+.Stats-export-button {
+  flex-shrink: 0;
+  padding: 7px 13px;
+  border: 1px solid var(--bento-accent-dark);
+  border-radius: 2px;
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bento-accent-dark);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.Stats-export-button:hover:not(:disabled) {
+  background: var(--bento-accent-soft);
+}
+
+.Stats-export-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* KPI 카드 4개 — 아래 확장 패널과 같은 톤의 박스(벤토 스타일)로 통일하고,
+   flex 기본 stretch로 네 카드 높이를 맞춘 뒤 각 카드 본문은 세로 중앙 정렬한다. */
+
+.Stats-kpis {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.Stats-kpi {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  min-width: 0;
+  padding: 20px;
+  overflow: hidden;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  box-shadow: none;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.Stats-kpi:hover {
+  border-color: var(--bento-border-strong);
+  box-shadow: var(--bento-shadow-hover);
+}
+
+.Stats-kpi::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  opacity: 0.5;
+}
+
+.Stats-kpi--total::before {
+  background: var(--bento-accent-dark);
+}
+
+.Stats-kpi--confidence::before {
+  background: var(--bento-text-tertiary);
+}
+
+.Stats-kpi--verified::before {
+  background: var(--bento-text-tertiary);
+}
+
+.Stats-kpi-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  opacity: 0.5;
+}
+
+.Stats-kpi-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+  color: var(--bento-text-secondary);
+}
+
+.Stats-kpi-value-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.Stats-kpi-value {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -0.32px;
+  color: var(--bento-text-primary);
+}
+
+.Stats-kpi-delta {
+  padding: 2px 6px;
+  margin-bottom: 4px;
+  border-radius: 2px;
+  background: var(--bento-accent-soft);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.55px;
+  color: var(--bento-accent-dark);
+}
+
+.Stats-kpi-delta--down {
+  background: rgba(167, 52, 76, 0.1);
+  color: #a7344c;
+}
+
+.Stats-kpi-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  justify-content: center;
+}
+
+.Stats-kpi--total .Sparkline {
+  margin-top: 16px;
+}
+
+.Stats-kpi-gauge-wrap {
+  display: flex;
+  flex: 1 0 0;
+  align-items: center;
+  justify-content: center;
+}
+
+.Stats-kpi-species {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  justify-content: center;
+  gap: 4px;
+}
+
+.Stats-kpi-species-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.Stats-kpi-species-name {
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--bento-text-primary);
+}
+
+.Stats-kpi-species-ratio {
+  padding: 2px 6px;
+  border-radius: 2px;
+  background: var(--bento-bg-subtle);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.55px;
+  color: var(--bento-text-primary);
+}
+
+.Stats-kpi-species-scientific {
+  font-family: 'JetBrains Mono', monospace;
+  font-style: italic;
+  font-size: 11px;
+  letter-spacing: 0.55px;
+  color: var(--bento-text-secondary);
+}
+
+.Stats-kpi-species-bars {
+  margin-top: 14px;
+}
+
+.Stats-kpi-species-bars .HorizontalBarList {
+  gap: 8px;
+}
+
+.Stats-kpi-species-bars .HorizontalBarList-row {
+  grid-template-columns: 72px 1fr 40px;
+  gap: 8px;
+}
+
+.Stats-kpi-species-bars .HorizontalBarList-label,
+.Stats-kpi-species-bars .HorizontalBarList-value {
+  font-size: 11px;
+}
+
+.Stats-kpi-empty {
+  display: flex;
+  flex: 1 0 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--bento-text-tertiary);
+}
+
+.Stats-kpi-sub {
+  display: block;
+  margin-top: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.55px;
+  color: var(--bento-text-secondary);
+}
+
+.Stats-kpi-verified-chart {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.Stats-kpi-verified-chart .Stats-kpi-sub {
+  margin-top: 0;
+}
+
+.Stats-kpi-verified-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.Stats-kpi-verified-legend li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  letter-spacing: 0.3px;
+  color: var(--bento-text-secondary);
+}
+
+.Stats-kpi-verified-legend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* 확장 섹션 패널 — Figma에는 없는 부분이라 Home.css의 기존 패널 톤을 그대로 따른다 */
+
+.Stats-panel,
+.Stats-panel--half {
+  padding: 25px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  box-shadow: none;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.Stats-panel:hover,
+.Stats-panel--half:hover {
+  border-color: var(--bento-border-strong);
+  box-shadow: var(--bento-shadow-hover);
+}
+
+.Stats-panel-title {
+  margin: 0 0 16px;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--bento-text-primary);
+}
+
+.Stats-panel-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 120px;
+  padding: 24px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-subtle);
+  text-align: center;
+  font-size: 14px;
+  color: var(--bento-text-tertiary);
+}
+
+/* Gold 연동 지표 — docs/CORE_AI_GOLD_API_HANDOFF.md 2.1 */
+
+.Stats-panel-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.Stats-panel-title-row .Stats-panel-title {
+  margin-bottom: 0;
+}
+
+.Stats-panel-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.Stats-panel--half {
+  min-width: 0;
+}
+
+.Stats-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.Stats-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--bento-text-secondary);
+}
+
+.Stats-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.Stats-legend-dot--main {
+  background: var(--bento-accent-dark);
+}
+
+.Stats-legend-dot--compare {
+  background: var(--bento-bg-subtle);
+}
+
+.Stats-species-dist {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.Stats-species-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 0 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.Stats-species-legend-item {
+  display: flex;
+}
+
+/* 도넛과 함께 크로스필터 역할을 하는 클릭 가능한 범례 행 — 원래 <li> 스타일을
+   그대로 옮기고 버튼 리셋 + hover/active 상태만 더했다. */
+.Stats-species-legend-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: var(--bento-radius-sm);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.Stats-species-legend-button:hover {
+  background: var(--bento-bg-subtle);
+}
+
+.Stats-species-legend-button--active {
+  background: var(--bento-accent-soft);
+}
+
+.Stats-species-filter-clear {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border: 1px solid var(--bento-accent-dark);
+  border-radius: 999px;
+  background: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--bento-accent-dark);
+  cursor: pointer;
+}
+
+.Stats-species-filter-clear:hover {
+  background: var(--bento-accent-soft);
+}
+
+.Stats-species-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.Stats-species-legend-name {
+  flex: 1 0 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--bento-text-primary);
+}
+
+.Stats-species-legend-count {
+  flex-shrink: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+}
+
+@media (max-width: 1100px) {
+  .Stats-panel-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 960px) {
+  .Stats-kpis {
+    flex-wrap: wrap;
+  }
+
+  .Stats-kpi {
+    flex: 1 1 45%;
+  }
+
+  .Stats-filter-bar {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .Stats {
+    flex-direction: column;
+  }
+
+  .Stats-kpi {
+    flex: 1 1 100%;
+  }
+
+  .Stats-species-dist {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

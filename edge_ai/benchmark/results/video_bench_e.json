@@ -1,0 +1,217 @@
+{
+  "tag": "e",
+  "model_path": "benchmark/weights/MDV6-yolov10-e-1280.engine",
+  "imgsz": 1280,
+  "conf_thres": 0.4,
+  "video": {
+    "path": "samples/sample_1.mp4",
+    "width": 2112,
+    "height": 1254,
+    "fps": 30.0,
+    "total_frames": 467,
+    "duration_s": 15.57
+  },
+  "load_time_s": 4.33,
+  "frames_processed": 467,
+  "wall_elapsed_s": 88.68,
+  "avg_fps": 5.27,
+  "track_count": 3,
+  "total_rep_images": 11,
+  "total_valid_frames_across_tracks": 426,
+  "confidence_distribution": {
+    "count": 427,
+    "min": 0.4019,
+    "max": 0.9707,
+    "mean": 0.8353,
+    "median": 0.9092
+  },
+  "tracks": [
+    {
+      "track_id": 6,
+      "frame_count": 4,
+      "valid_frame_count": 4,
+      "duration_s": 0.233,
+      "rep_image_count": 1,
+      "avg_conf": 0.5533,
+      "max_conf": 0.6206,
+      "quality_status": "OK"
+    },
+    {
+      "track_id": 1,
+      "frame_count": 117,
+      "valid_frame_count": 117,
+      "duration_s": 4.333,
+      "rep_image_count": 5,
+      "avg_conf": 0.8102,
+      "max_conf": 0.9375,
+      "quality_status": "OK"
+    },
+    {
+      "track_id": 3,
+      "frame_count": 305,
+      "valid_frame_count": 305,
+      "duration_s": 11.333,
+      "rep_image_count": 5,
+      "avg_conf": 0.8492,
+      "max_conf": 0.9707,
+      "quality_status": "OK"
+    }
+  ],
+  "representative_image_quality_logs": [
+    {
+      "track_id": 6,
+      "file_name": "DEVICE01_TRACK0006_20260728T145335_01.jpg",
+      "quality_score": 2.6313,
+      "breakdown": {
+        "confidence": 0.62060546875,
+        "size": 0.0107197963508998,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 357.13711835741265
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T145331_01.jpg",
+      "quality_score": 3.0202,
+      "breakdown": {
+        "confidence": 0.9375,
+        "size": 0.08269442565144688,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 253.87334553314616
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T145332_02.jpg",
+      "quality_score": 2.9901,
+      "breakdown": {
+        "confidence": 0.927734375,
+        "size": 0.06239176522640849,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 226.33954480189868
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T145332_03.jpg",
+      "quality_score": 2.9626,
+      "breakdown": {
+        "confidence": 0.9072265625,
+        "size": 0.058457837656196616,
+        "sharpness": 0.9968738021755259,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 199.37476043510517
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T145333_04.jpg",
+      "quality_score": 2.9723,
+      "breakdown": {
+        "confidence": 0.93017578125,
+        "size": 0.04211323248954642,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 363.2264652911547
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T145334_05.jpg",
+      "quality_score": 2.8867,
+      "breakdown": {
+        "confidence": 0.83251953125,
+        "size": 0.05418794136312104,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 201.99228956261464
+      }
+    },
+    {
+      "track_id": 3,
+      "file_name": "DEVICE01_TRACK0003_20260728T145340_01.jpg",
+      "quality_score": 3.098,
+      "breakdown": {
+        "confidence": 0.970703125,
+        "size": 0.12727949109755232,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 218.40848196451492
+      }
+    },
+    {
+      "track_id": 3,
+      "file_name": "DEVICE01_TRACK0003_20260728T145341_02.jpg",
+      "quality_score": 3.0986,
+      "breakdown": {
+        "confidence": 0.9697265625,
+        "size": 0.12882484948556647,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1244.7782597539824
+      }
+    },
+    {
+      "track_id": 3,
+      "file_name": "DEVICE01_TRACK0003_20260728T145341_03.jpg",
+      "quality_score": 3.0756,
+      "breakdown": {
+        "confidence": 0.95166015625,
+        "size": 0.12393824332298282,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1777.0476017717222
+      }
+    },
+    {
+      "track_id": 3,
+      "file_name": "DEVICE01_TRACK0003_20260728T145342_04.jpg",
+      "quality_score": 3.0914,
+      "breakdown": {
+        "confidence": 0.95947265625,
+        "size": 0.13191382551434574,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1788.1937987114281
+      }
+    },
+    {
+      "track_id": 3,
+      "file_name": "DEVICE01_TRACK0003_20260728T145342_05.jpg",
+      "quality_score": 3.0605,
+      "breakdown": {
+        "confidence": 0.955078125,
+        "size": 0.10539415589105293,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1717.4283705726855
+      }
+    }
+  ],
+  "error": null
+}

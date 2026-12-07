@@ -1,0 +1,7 @@
+query_id,species,rank,animal_id,similarity,is_true_identity
+same-001,water_deer,1,DEER_A,0.88,true
+same-001,water_deer,2,DEER_B,0.52,false
+new-001,water_deer,1,DEER_A,0.41,false
+new-001,water_deer,2,DEER_B,0.37,false
+ambiguous-001,water_deer,1,DEER_A,0.84,true
+ambiguous-001,water_deer,2,DEER_B,0.80,false

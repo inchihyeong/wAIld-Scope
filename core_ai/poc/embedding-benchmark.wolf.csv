@@ -1,0 +1,26 @@
+# PROVISIONAL LABELS - individual_id is a hypothesis, not confirmed ground truth.
+#
+# What is known from the capture metadata and the frames themselves:
+#   - All 9 frames are DEVICE01, 17:16:04-17:16:08, same snow/gravel scene.
+#   - TRACK0001 and TRACK0002 both have frames at 17:16:05 and 17:16:06, so they
+#     are concurrent tracks.
+#   - TRACK0001_...171606_05.jpg shows two animals in one frame.
+#   => At least two individuals were present.
+#
+# What is NOT known: which track belongs to which individual, and whether
+# TRACK0002 and TRACK0004 are the same animal. Both are head-down on rocky
+# ground and differ mainly in coat tone, which low-resolution camera-trap crops
+# render unreliably.
+#
+# Below assumes one individual per track. Correct individual_id against the
+# source footage before treating any ranking from this file as evidence.
+image,individual_id,species,scene_id
+wolf/DEVICE01_TRACK0001_20260728T171604_01.jpg,wolf_track0001,wolf,DEVICE01_20260728T1716
+wolf/DEVICE01_TRACK0001_20260728T171604_02.jpg,wolf_track0001,wolf,DEVICE01_20260728T1716
+wolf/DEVICE01_TRACK0001_20260728T171605_03.jpg,wolf_track0001,wolf,DEVICE01_20260728T1716
+wolf/DEVICE01_TRACK0001_20260728T171606_05.jpg,wolf_track0001,wolf,DEVICE01_20260728T1716
+wolf/DEVICE01_TRACK0002_20260728T171605_01.jpg,wolf_track0002,wolf,DEVICE01_20260728T1716
+wolf/DEVICE01_TRACK0002_20260728T171605_02.jpg,wolf_track0002,wolf,DEVICE01_20260728T1716
+wolf/DEVICE01_TRACK0002_20260728T171606_03.jpg,wolf_track0002,wolf,DEVICE01_20260728T1716
+wolf/DEVICE01_TRACK0004_20260728T171607_02.jpg,wolf_track0004,wolf,DEVICE01_20260728T1716
+wolf/DEVICE01_TRACK0004_20260728T171608_03.jpg,wolf_track0004,wolf,DEVICE01_20260728T1716

@@ -1,0 +1,22 @@
+### OS ###
+.DS_Store
+Thumbs.db
+desktop.ini
+
+### Editors / IDE ###
+.idea/
+.vscode/
+.claude/
+*.iml
+*.iws
+*.ipr
+
+### Secrets (안전망 - 하위 모듈 .gitignore와 별개로 루트에서 한 번 더 막는다) ###
+.env
+.env.local
+*.pem
+*.key
+
+### Logs / temp ###
+*.log
+tmp/

@@ -1,0 +1,239 @@
+.JoinTeam {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 64px;
+  background: var(--bento-bg-card);
+}
+
+.JoinTeam-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 24px;
+}
+
+.JoinTeam-brand h1 {
+  margin: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 48px;
+  letter-spacing: -0.8px;
+  color: var(--bento-accent-dark);
+  text-align: center;
+}
+
+.JoinTeam-brand p {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--bento-text-secondary);
+  text-align: center;
+}
+
+.JoinTeam-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 48px;
+  width: 100%;
+  max-width: 448px;
+  padding: 49px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.JoinTeam-card form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.JoinTeam-accent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--bento-accent);
+}
+
+.JoinTeam-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 16px;
+}
+
+.JoinTeam-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  background: var(--bento-accent-soft);
+}
+
+.JoinTeam-card h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 500;
+  color: var(--bento-text-primary);
+  text-align: center;
+}
+
+.JoinTeam-description {
+  margin: 0;
+  max-width: 340px;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--bento-text-secondary);
+  text-align: center;
+}
+
+.JoinTeam-field {
+  width: 100%;
+  margin-top: 24px;
+}
+
+.JoinTeam-field-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.JoinTeam-field label {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.65px;
+  color: var(--bento-text-primary);
+}
+
+.JoinTeam-required {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.55px;
+  color: #ba1a1a;
+}
+
+.JoinTeam-field input {
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 16px;
+  border: none;
+  border-bottom: 2px solid var(--bento-border);
+  background: var(--bento-bg-card);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  color: var(--bento-text-primary);
+  box-sizing: border-box;
+}
+
+.JoinTeam-field input::placeholder {
+  color: rgba(61, 74, 63, 0.5);
+}
+
+.JoinTeam-field input:focus {
+  outline: none;
+  border-bottom-color: var(--bento-accent);
+}
+
+.JoinTeam-error {
+  width: 100%;
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: #ba1a1a;
+}
+
+.JoinTeam-actions {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-top: 16px;
+}
+
+.JoinTeam-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.65px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.JoinTeam-button--primary {
+  padding: 16px 24px;
+  border: none;
+  border-radius: 2px;
+  background: var(--bento-accent);
+  color: #fff;
+}
+
+.JoinTeam-button--primary:hover {
+  background: var(--bento-accent-dark);
+}
+
+.JoinTeam-button--secondary {
+  margin-top: 16px;
+  padding: 17px 25px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: 2px;
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+}
+
+.JoinTeam-button--secondary:hover {
+  border-color: var(--bento-accent-dark);
+}
+
+.JoinTeam-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.JoinTeam-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-top: 24px;
+  opacity: 0.7;
+}
+
+.JoinTeam-trust span {
+  font-size: 11px;
+  letter-spacing: 0.55px;
+  color: var(--bento-text-secondary);
+}
+
+@media (max-width: 520px) {
+  .JoinTeam {
+    padding: 32px 20px;
+  }
+
+  .JoinTeam-card {
+    padding: 32px 24px;
+    gap: 32px;
+  }
+}

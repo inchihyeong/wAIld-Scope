@@ -1,0 +1,297 @@
+{
+  "tag": "sample3",
+  "model_path": "benchmark/weights/MDV6-yolov10-c-fp16.engine",
+  "imgsz": 640,
+  "conf_thres": 0.4,
+  "video": {
+    "path": "samples/sample_3.mp4",
+    "width": 1574,
+    "height": 900,
+    "fps": 30.0,
+    "total_frames": 153,
+    "duration_s": 5.1
+  },
+  "load_time_s": 3.923,
+  "frames_processed": 153,
+  "wall_elapsed_s": 12.29,
+  "avg_fps": 12.44,
+  "track_count": 4,
+  "total_rep_images": 16,
+  "total_valid_frames_across_tracks": 350,
+  "confidence_distribution": {
+    "count": 353,
+    "min": 0.4399,
+    "max": 0.9517,
+    "mean": 0.8677,
+    "median": 0.8857
+  },
+  "tracks": [
+    {
+      "track_id": 5,
+      "frame_count": 4,
+      "valid_frame_count": 4,
+      "duration_s": 0.367,
+      "rep_image_count": 1,
+      "avg_conf": 0.4949,
+      "max_conf": 0.5649,
+      "quality_status": "OK"
+    },
+    {
+      "track_id": 1,
+      "frame_count": 107,
+      "valid_frame_count": 107,
+      "duration_s": 3.533,
+      "rep_image_count": 5,
+      "avg_conf": 0.92,
+      "max_conf": 0.9517,
+      "quality_status": "OK"
+    },
+    {
+      "track_id": 2,
+      "frame_count": 152,
+      "valid_frame_count": 152,
+      "duration_s": 5.033,
+      "rep_image_count": 5,
+      "avg_conf": 0.8559,
+      "max_conf": 0.9116,
+      "quality_status": "OK"
+    },
+    {
+      "track_id": 4,
+      "frame_count": 87,
+      "valid_frame_count": 87,
+      "duration_s": 2.867,
+      "rep_image_count": 5,
+      "avg_conf": 0.8467,
+      "max_conf": 0.8975,
+      "quality_status": "OK"
+    }
+  ],
+  "representative_image_quality_logs": [
+    {
+      "track_id": 5,
+      "file_name": "DEVICE01_TRACK0005_20260728T171607_01.jpg",
+      "quality_score": 2.5756,
+      "breakdown": {
+        "confidence": 0.56494140625,
+        "size": 0.010663693348566691,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 418.117505462405
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T171604_01.jpg",
+      "quality_score": 3.0518,
+      "breakdown": {
+        "confidence": 0.94287109375,
+        "size": 0.10895574921686298,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1570.8211601218404
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T171604_02.jpg",
+      "quality_score": 3.0247,
+      "breakdown": {
+        "confidence": 0.9453125,
+        "size": 0.07937957321618885,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1078.855175100928
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T171605_03.jpg",
+      "quality_score": 3.0468,
+      "breakdown": {
+        "confidence": 0.94140625,
+        "size": 0.10538350846356886,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1468.2723079810087
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T171606_04.jpg",
+      "quality_score": 3.0664,
+      "breakdown": {
+        "confidence": 0.94140625,
+        "size": 0.12503143956300938,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1677.7698320784402
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T171606_05.jpg",
+      "quality_score": 3.0674,
+      "breakdown": {
+        "confidence": 0.94970703125,
+        "size": 0.11772064289673793,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1376.1909209922273
+      }
+    },
+    {
+      "track_id": 2,
+      "file_name": "DEVICE01_TRACK0002_20260728T171605_01.jpg",
+      "quality_score": 2.9202,
+      "breakdown": {
+        "confidence": 0.8896484375,
+        "size": 0.030517576858674792,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 531.418663148431
+      }
+    },
+    {
+      "track_id": 2,
+      "file_name": "DEVICE01_TRACK0002_20260728T171605_02.jpg",
+      "quality_score": 2.9328,
+      "breakdown": {
+        "confidence": 0.90283203125,
+        "size": 0.029976265780952763,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 493.724217650792
+      }
+    },
+    {
+      "track_id": 2,
+      "file_name": "DEVICE01_TRACK0002_20260728T171606_03.jpg",
+      "quality_score": 2.9385,
+      "breakdown": {
+        "confidence": 0.91162109375,
+        "size": 0.026841347956649678,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 493.79826274269675
+      }
+    },
+    {
+      "track_id": 2,
+      "file_name": "DEVICE01_TRACK0002_20260728T171606_04.jpg",
+      "quality_score": 2.9266,
+      "breakdown": {
+        "confidence": 0.90380859375,
+        "size": 0.02278383474476445,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 467.5320368158673
+      }
+    },
+    {
+      "track_id": 2,
+      "file_name": "DEVICE01_TRACK0002_20260728T171609_05.jpg",
+      "quality_score": 2.9267,
+      "breakdown": {
+        "confidence": 0.890625,
+        "size": 0.03606126741941644,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 716.4383967886961
+      }
+    },
+    {
+      "track_id": 4,
+      "file_name": "DEVICE01_TRACK0004_20260728T171606_01.jpg",
+      "quality_score": 2.9117,
+      "breakdown": {
+        "confidence": 0.8896484375,
+        "size": 0.022013627203585313,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 528.2955903029849
+      }
+    },
+    {
+      "track_id": 4,
+      "file_name": "DEVICE01_TRACK0004_20260728T171607_02.jpg",
+      "quality_score": 2.8405,
+      "breakdown": {
+        "confidence": 0.8173828125,
+        "size": 0.02315825035738504,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 711.9967016512433
+      }
+    },
+    {
+      "track_id": 4,
+      "file_name": "DEVICE01_TRACK0004_20260728T171608_03.jpg",
+      "quality_score": 2.9198,
+      "breakdown": {
+        "confidence": 0.8974609375,
+        "size": 0.02236037033053856,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 732.179049171343
+      }
+    },
+    {
+      "track_id": 4,
+      "file_name": "DEVICE01_TRACK0004_20260728T171608_04.jpg",
+      "quality_score": 2.9141,
+      "breakdown": {
+        "confidence": 0.89453125,
+        "size": 0.01961078503165569,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 610.8949283979575
+      }
+    },
+    {
+      "track_id": 4,
+      "file_name": "DEVICE01_TRACK0004_20260728T171609_05.jpg",
+      "quality_score": 2.9103,
+      "breakdown": {
+        "confidence": 0.89111328125,
+        "size": 0.019144067737082823,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -0.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 676.0004109752422
+      }
+    }
+  ],
+  "error": null
+}

@@ -1,0 +1,95 @@
+.WeeklyTrendChart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.WeeklyTrendChart-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 140px;
+}
+
+.WeeklyTrendChart-col {
+  flex: 1 0 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.WeeklyTrendChart-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.WeeklyTrendChart-bar {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  border-radius: 1px 1px 0 0;
+}
+
+/* 막대 위 총합 라벨 — "상세하고 읽기 쉬운 데이터 라벨"을 위해 크게, 진한 톤으로. */
+.WeeklyTrendChart-value {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--bento-text-primary, #14181a);
+  white-space: nowrap;
+}
+
+/* 범례: 작고 촘촘하게 정렬된 칩 형태 — 각 항목이 옅은 배경의 둥근 배지로 묶인다. */
+.WeeklyTrendChart-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  column-gap: 6px;
+}
+
+.WeeklyTrendChart-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 999px;
+  background: var(--bento-bg-subtle, #f3f5f2);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bento-text-secondary, #5b6b60);
+}
+
+.WeeklyTrendChart-legend-badge {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.WeeklyTrendChart-axis {
+  display: flex;
+  gap: 8px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--bento-text-tertiary, #8a968c);
+}
+
+.WeeklyTrendChart-axis span {
+  flex: 1 0 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.WeeklyTrendChart-total {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--bento-text-tertiary, #8a968c);
+}

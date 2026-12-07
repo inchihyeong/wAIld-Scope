@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# 모델 가중치·엔진 (용량이 크고, .engine은 장비마다 다시 만들어야 한다)
+# 받는 법은 README의 "모델 준비" 절 참조.
+*.pt
+*.onnx
+*.engine
+*.engine.bak
+
+# 샘플 미디어·데이터셋 (용량이 크다)
+samples/*.zip
+samples/*.mp4
+samples/images/
+samples/labels/
+
+# 런타임 산출물
+output_images/
+benchmark/weights/
+spool/
+.seq
+_tmp/
+mock_crops/
+last_capture.jpg
+cam_verify.jpg
+scripts/cleanup_mp4.log
+
+# 로컬 도구 설정 (개인 환경)
+.claude/

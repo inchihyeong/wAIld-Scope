@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.gold.mapper.GoldQueryMapper">
+
+    <!--
+      Gold projection 조회. 화면 요구는 docs/CORE_AI_GOLD_API_HANDOFF.md 2장,
+      컬럼 뜻은 docs/other/Java-Gold-테이블-명세서.md 가 정본이다.
+
+      ★★ 여기 쿼리 전부에 두 가지가 반드시 들어간다. 하나라도 빠지면 조용히 틀린다.
+
+        1. gold_run_id = #{runId}
+           web_* 행은 세대별로 겹쳐 쌓인다. 빠뜨리면 옛 스냅샷과 새 스냅샷이 더해져
+           숫자가 두 배가 되고, 적재 중인 LOADING 세대까지 섞이면 반쯤 들어온 데이터가 나간다.
+
+        2. JOIN robots (team_id + deleted_at IS NULL)
+           Gold 는 device_id 만 들고 오고 팀을 모른다. 이 조인이 곧 권한 경계라
+           빠뜨리면 남의 팀 로봇 데이터가 그대로 나간다.
+
+      ★ 평균은 저장된 average_* 컬럼을 쓰지 않는다.
+        그 값은 행 하나 안에서만 유효해서, 여러 행을 AVG 로 묶으면 관측 300건짜리와
+        1건짜리가 같은 무게로 들어간다. SUM(sum)/NULLIF(SUM(count),0) 로 재계산한다
+        (Gold 계약 6절). NULLIF 가 0으로 나누기를 NULL 로 떨어뜨려 준다 -
+        표본이 없으면 0.0 이 아니라 NULL 이어야 한다.
+
+      XML 주석 안에 하이픈 2개를 쓸 수 없다. SAXParseException 으로 기동이 터진다.
+    -->
+
+    <select id="findActiveRun" resultType="GoldProjectionRun">
+        SELECT r.id             AS id,
+               r.gold_run_id    AS goldRunId,
+               r.schema_version AS schemaVersion,
+               r.content_sha256 AS contentSha256,
+               r.source         AS source,
+               r.generated_at   AS generatedAt,
+               r.status         AS status,
+               r.total_rows     AS totalRows,
+               r.failure_reason AS failureReason,
+               r.activated_at   AS activatedAt,
+               r.created_at     AS createdAt,
+               r.updated_at     AS updatedAt
+        FROM gold_projection_runs r
+        WHERE r.status = 'ACTIVE'
+        ORDER BY r.activated_at DESC, r.id DESC
+        LIMIT 1
+    </select>
+
+    <!--
+      ★ 집계 축이 groupBy 로 바뀐다. 고르지 않은 축은 CAST(NULL AS ...) 로 자리를 채운다.
+
+        컬럼을 아예 빼면 record 생성자 자동매핑이 붙을 자리를 못 찾는다.
+        타입까지 CAST 하는 이유는 MySQL 이 bare NULL 을 BINARY 로 내보내
+        LocalDate 변환에서 걸리기 때문이다.
+
+      ★ groupBy 문자열은 SpeciesSummaryGroupBy enum 을 거친 값만 온다.
+        여기서 고르는 건 SQL 조각 자체라, 요청 문자열이 그대로 오면 인젝션이다.
+
+      analysis_status(REVIEW_REQUIRED/FAILED)로 거르지 않는다. 걸러 버리면 우리 화면의
+      합계가 Core AI 리포트의 숫자와 어긋나는데, 어느 쪽이 맞는지 사후에 가릴 방법이 없다.
+      개체식별 상태는 matched/new/uncertain 카운트로 그대로 내보내 프론트가 판단한다.
+    -->
+    <select id="speciesSummary" resultType="SpeciesSummaryRow">
+        SELECT
+        <choose>
+            <when test='groupBy == "DATE"'>
+                g.observed_date    AS date,
+                CAST(NULL AS CHAR) AS species,
+                CAST(NULL AS CHAR) AS deviceId,
+                CAST(NULL AS CHAR) AS robotUid,
+            </when>
+            <when test='groupBy == "DEVICE"'>
+                CAST(NULL AS DATE) AS date,
+                CAST(NULL AS CHAR) AS species,
+                g.device_id        AS deviceId,
+                MIN(r.robot_uid)   AS robotUid,
+            </when>
+            <otherwise>
+                CAST(NULL AS DATE) AS date,
+                g.species          AS species,
+                CAST(NULL AS CHAR) AS deviceId,
+                CAST(NULL AS CHAR) AS robotUid,
+            </otherwise>
+        </choose>
+               SUM(g.observation_count) AS observationCount,
+               ROUND(SUM(g.species_confidence_sum)
+                     / NULLIF(SUM(g.species_confidence_count), 0), 4) AS averageSpeciesConfidence,
+               ROUND(SUM(g.identity_similarity_sum)
+                     / NULLIF(SUM(g.identity_similarity_count), 0), 4) AS averageIdentitySimilarity,
+               SUM(g.matched_count)   AS matchedCount,
+               SUM(g.new_count)       AS newCount,
+               SUM(g.uncertain_count) AS uncertainCount
+        FROM web_daily_species_summary g
+        JOIN robots r ON r.device_id = g.device_id AND r.deleted_at IS NULL
+        WHERE g.gold_run_id = #{runId}
+          AND r.team_id = #{teamId}
+          AND g.observed_date BETWEEN #{from} AND #{to}
+        <if test="species != null">
+            AND g.species = #{species}
+        </if>
+        <if test="deviceId != null">
+            AND g.device_id = #{deviceId}
+        </if>
+        <choose>
+            <when test='groupBy == "DATE"'>
+                GROUP BY g.observed_date
+                ORDER BY g.observed_date
+            </when>
+            <when test='groupBy == "DEVICE"'>
+                GROUP BY g.device_id
+                ORDER BY observationCount DESC, g.device_id
+            </when>
+            <otherwise>
+                GROUP BY g.species
+                ORDER BY observationCount DESC, g.species
+            </otherwise>
+        </choose>
+    </select>
+
+    <!--
+      히트맵은 "이 칸에 몇 번" 만 필요하므로 날짜·장치·분석상태를 가로질러 합친다.
+
+      정렬을 밀도 내림차순으로 두는 이유: 프론트가 상위 N개만 그리기로 해도
+      가장 진한 칸부터 남는다. 동점일 때 좌표로 2차 정렬해 순서를 고정한다.
+    -->
+    <select id="speciesGrid" resultType="SpeciesGridRow">
+        SELECT g.latitude_grid  AS latitudeGrid,
+               g.longitude_grid AS longitudeGrid,
+               g.species        AS species,
+               SUM(g.observation_count)            AS observationCount,
+               SUM(g.identified_observation_count) AS identifiedObservationCount
+        FROM web_daily_species_region_summary g
+        JOIN robots r ON r.device_id = g.device_id AND r.deleted_at IS NULL
+        WHERE g.gold_run_id = #{runId}
+          AND r.team_id = #{teamId}
+          AND g.observed_date BETWEEN #{from} AND #{to}
+        <if test="species != null">
+            AND g.species = #{species}
+        </if>
+        <if test="deviceId != null">
+            AND g.device_id = #{deviceId}
+        </if>
+        GROUP BY g.latitude_grid, g.longitude_grid, g.species
+        ORDER BY observationCount DESC, g.latitude_grid, g.longitude_grid, g.species
+    </select>
+
+    <!--
+      ★ 목록의 주인은 robots 다. Gold 두 테이블은 LEFT JOIN 이다.
+
+        스냅샷에 없는 로봇도 이름만 담긴 행으로 나와야 한다 - 로봇 관리 화면과 행 수가
+        어긋나면 "등록한 로봇이 사라졌다" 로 보인다. 지금 로봇 6모델이 전부 비어 있어서
+        실제로 모든 로봇이 이 상태다.
+
+        그래서 gold_run_id 조건이 WHERE 가 아니라 ON 절에 있다. WHERE 로 내리면
+        LEFT JOIN 이 INNER JOIN 으로 무너져 매칭 안 된 로봇이 통째로 사라진다.
+    -->
+    <select id="robotStatuses" resultType="RobotStatusRow">
+        SELECT r.robot_uid AS robotUid,
+               r.device_id AS deviceId,
+               r.name      AS name,
+
+               s.last_seen_at        AS lastSeenAt,
+               s.latitude            AS latitude,
+               s.longitude           AS longitude,
+               s.speed_mps           AS speedMps,
+               s.motion_state        AS motionState,
+               s.battery_percent     AS batteryPercent,
+               s.temperature_c       AS temperatureC,
+               s.humidity_percent    AS humidityPercent,
+               s.cpu_temperature_c   AS cpuTemperatureC,
+               s.signal_strength_dbm AS signalStrengthDbm,
+               s.sensor_status       AS sensorStatus,
+
+               o.last_event_at               AS lastEventAt,
+               o.last_event_type             AS lastEventType,
+               o.is_on_mission               AS onMission,
+               o.current_mission_id          AS currentMissionId,
+               o.current_mission_type        AS currentMissionType,
+               o.current_mission_started_at  AS currentMissionStartedAt,
+               o.is_charging                 AS charging,
+               o.charging_started_at         AS chargingStartedAt,
+               o.open_fault_count            AS openFaultCount,
+               o.latest_open_fault_code      AS latestOpenFaultCode,
+               o.latest_open_fault_severity  AS latestOpenFaultSeverity,
+               o.latest_open_fault_raised_at AS latestOpenFaultRaisedAt
+        FROM robots r
+        LEFT JOIN web_robot_latest_status s
+               ON s.device_id = r.device_id AND s.gold_run_id = #{runId}
+        LEFT JOIN web_robot_operation_status o
+               ON o.device_id = r.device_id AND o.gold_run_id = #{runId}
+        WHERE r.team_id = #{teamId}
+          AND r.deleted_at IS NULL
+        ORDER BY r.robot_uid
+    </select>
+
+    <!--
+      ★ 날짜 목록을 UNION 으로 먼저 만든다.
+
+        임무 이벤트만 있는 날(daily_activity)과 센서 샘플만 있는 날(daily_operations)이
+        따로 존재한다. 한쪽을 기준으로 LEFT JOIN 하면 반대쪽만 있는 날이 통째로 빠져
+        추세 차트에 구멍이 난다.
+
+      ★ 성공률(mission_success_rate)을 다시 계산하지 않는다. 분모가 "종료된 이벤트" 라
+        started 로 나누면 진행 중 임무가 실패로 잡힌다 (테이블 명세서 8절).
+        종료 이벤트가 없는 날은 Gold 가 NULL 을 준다 - 0% 가 아니다.
+    -->
+    <select id="robotDailyActivity" resultType="RobotDailyActivityRow">
+        SELECT d.observed_date AS date,
+
+               a.mission_started_count        AS missionStartedCount,
+               a.mission_completed_count      AS missionCompletedCount,
+               a.mission_failed_count         AS missionFailedCount,
+               a.command_sent_count           AS commandSentCount,
+               a.command_acked_count          AS commandAckedCount,
+               a.command_failed_count         AS commandFailedCount,
+               a.average_command_latency_ms   AS averageCommandLatencyMs,
+               a.charging_session_count       AS chargingSessionCount,
+               a.charging_duration_minutes    AS chargingDurationMinutes,
+               a.completed_mission_distance_m AS completedMissionDistanceM,
+               a.fault_raised_count           AS faultRaisedCount,
+               a.fault_cleared_count          AS faultClearedCount,
+               a.critical_fault_count         AS criticalFaultCount,
+               a.emergency_stop_count         AS emergencyStopCount,
+               a.mission_success_rate         AS missionSuccessRate,
+               a.command_success_rate         AS commandSuccessRate,
+
+               o.sample_count             AS sampleCount,
+               o.first_sample_at          AS firstSampleAt,
+               o.last_sample_at           AS lastSampleAt,
+               o.odometer_delta_m         AS odometerDeltaM,
+               o.average_speed_mps        AS averageSpeedMps,
+               o.maximum_speed_mps        AS maximumSpeedMps,
+               o.minimum_battery_percent  AS minimumBatteryPercent,
+               o.maximum_cpu_temperature_c AS maximumCpuTemperatureC
+        FROM (
+            SELECT observed_date
+            FROM web_robot_daily_activity
+            WHERE gold_run_id = #{runId}
+              AND device_id = #{deviceId}
+              AND observed_date BETWEEN #{from} AND #{to}
+            UNION
+            SELECT observed_date
+            FROM web_robot_daily_operations
+            WHERE gold_run_id = #{runId}
+              AND device_id = #{deviceId}
+              AND observed_date BETWEEN #{from} AND #{to}
+        ) d
+        LEFT JOIN web_robot_daily_activity a
+               ON a.gold_run_id = #{runId}
+              AND a.device_id = #{deviceId}
+              AND a.observed_date = d.observed_date
+        LEFT JOIN web_robot_daily_operations o
+               ON o.gold_run_id = #{runId}
+              AND o.device_id = #{deviceId}
+              AND o.observed_date = d.observed_date
+        ORDER BY d.observed_date
+    </select>
+
+    <!--
+      종료된 임무만 들어 있다. 진행 중인 임무는 robot_operation_status 쪽에 있다.
+      최근 것부터 준다 - 임무 이력을 볼 때 궁금한 건 늘 마지막 몇 건이다.
+      mission_id 를 2차 정렬에 두는 이유: 같은 시각에 시작된 임무가 있으면
+      페이지 경계에서 같은 행이 두 번 나오거나 빠진다.
+    -->
+    <sql id="missionWhere">
+        WHERE m.gold_run_id = #{runId}
+          AND m.device_id = #{deviceId}
+        <if test="status != null">
+            AND m.mission_status = #{status}
+        </if>
+    </sql>
+
+    <select id="robotMissions" resultType="RobotMissionRow">
+        SELECT m.mission_id         AS missionId,
+               m.mission_started_at AS missionStartedAt,
+               m.mission_ended_at   AS missionEndedAt,
+               m.mission_status     AS missionStatus,
+               m.mission_type       AS missionType,
+               m.route_id           AS routeId,
+               m.planned_distance_m AS plannedDistanceM,
+               m.actual_distance_m  AS actualDistanceM,
+               m.duration_seconds   AS durationSeconds,
+               m.failure_code       AS failureCode
+        FROM web_robot_mission_history m
+        <include refid="missionWhere"/>
+        ORDER BY m.mission_started_at DESC, m.mission_id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countRobotMissions" resultType="long">
+        SELECT COUNT(*)
+        FROM web_robot_mission_history m
+        <include refid="missionWhere"/>
+    </select>
+
+    <!--
+      미해제(is_open=1)를 맨 위로 올린다. 장애 목록을 여는 이유가 대부분
+      "지금 뭐가 났나" 라서, 시각순으로만 두면 오래된 미해제 장애가 아래로 밀린다.
+    -->
+    <select id="robotFaults" resultType="RobotFaultRow">
+        SELECT f.fault_id         AS faultId,
+               f.raised_at        AS raisedAt,
+               f.cleared_at       AS clearedAt,
+               f.is_open          AS open,
+               f.duration_minutes AS durationMinutes,
+               f.severity         AS severity,
+               f.fault_code       AS faultCode,
+               f.fault_component  AS faultComponent,
+               f.fault_message    AS faultMessage,
+               f.mission_id       AS missionId
+        FROM web_robot_fault_history f
+        WHERE f.gold_run_id = #{runId}
+          AND f.device_id = #{deviceId}
+        <if test="openOnly">
+            AND f.is_open = 1
+        </if>
+        ORDER BY f.is_open DESC, f.raised_at DESC
+    </select>
+
+    <!-- 반열림 [from, to). 24시간 창을 이어 붙일 때 경계 분이 양쪽에 잡히지 않는다. -->
+    <select id="robotTelemetry" resultType="RobotTelemetryRow">
+        SELECT t.observed_minute            AS observedMinute,
+               t.sample_count               AS sampleCount,
+               t.gps_sample_count           AS gpsSampleCount,
+               t.moving_sample_count        AS movingSampleCount,
+               t.average_speed_mps          AS averageSpeedMps,
+               t.maximum_speed_mps          AS maximumSpeedMps,
+               t.average_slope_deg          AS averageSlopeDeg,
+               t.maximum_slope_deg          AS maximumSlopeDeg,
+               t.average_temperature_c      AS averageTemperatureC,
+               t.average_humidity_percent   AS averageHumidityPercent,
+               t.average_battery_percent    AS averageBatteryPercent,
+               t.minimum_battery_percent    AS minimumBatteryPercent,
+               t.average_cpu_temperature_c  AS averageCpuTemperatureC,
+               t.maximum_cpu_temperature_c  AS maximumCpuTemperatureC,
+               t.last_latitude              AS lastLatitude,
+               t.last_longitude             AS lastLongitude,
+               t.last_signal_strength_dbm   AS lastSignalStrengthDbm,
+               t.last_sensor_status         AS lastSensorStatus,
+               t.warning_sample_count       AS warningSampleCount,
+               t.critical_sample_count      AS criticalSampleCount
+        FROM web_robot_telemetry_minute t
+        WHERE t.gold_run_id = #{runId}
+          AND t.device_id = #{deviceId}
+          AND t.observed_minute &gt;= #{from}
+          AND t.observed_minute &lt;  #{to}
+        ORDER BY t.observed_minute
+    </select>
+
+</mapper>

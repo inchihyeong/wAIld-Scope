@@ -1,0 +1,281 @@
+version: 2
+
+models:
+  - name: silver_observations
+    description: First accepted Bronze event per event_id with normalized event time and GPS fields.
+    columns:
+      - name: event_id
+        data_tests:
+          - not_null
+      - name: device_id
+        data_tests:
+          - not_null
+  - name: silver_robot_telemetry
+    description: >
+      First accepted robot telemetry sample per telemetry_id. Keeps normalized GPS,
+      9-axis IMU, orientation, motion, environment, power, and system measurements.
+    columns:
+      - name: telemetry_id
+        data_tests:
+          - not_null
+          - unique
+      - name: device_id
+        data_tests:
+          - not_null
+      - name: captured_at
+        data_tests:
+          - not_null
+  - name: silver_robot_operation_events
+    description: >
+      First accepted robot mission, command, charging, fault, and safety event per event_id.
+    columns:
+      - name: event_id
+        data_tests:
+          - not_null
+          - unique
+      - name: occurred_at
+        data_tests:
+          - not_null
+      - name: device_id
+        data_tests:
+          - not_null
+      - name: event_type
+        description: >
+          Any value outside this list would be silently ignored by every countIf
+          in the robot Gold models, so unknown types must fail loudly here.
+        data_tests:
+          - not_null
+          - accepted_values:
+              values:
+                - MISSION_STARTED
+                - MISSION_COMPLETED
+                - MISSION_FAILED
+                - COMMAND_SENT
+                - COMMAND_ACKED
+                - COMMAND_FAILED
+                - CHARGING_STARTED
+                - CHARGING_COMPLETED
+                - FAULT_RAISED
+                - FAULT_CLEARED
+                - EMERGENCY_STOP
+      - name: severity
+        data_tests:
+          - not_null
+          - accepted_values:
+              values:
+                - INFO
+                - WARNING
+                - ERROR
+                - CRITICAL
+  - name: silver_observation_encounters
+    description: >
+      Each observation event with the encounter it was grouped into. An edge tracker
+      splits one animal into several tracks, so track_species is what one track claimed
+      alone while species is what the whole encounter concluded. Keeping both makes it
+      auditable how often pooling overrode a confidently wrong track.
+    columns:
+      - name: event_id
+        data_tests:
+          - not_null
+          - unique
+      - name: encounter_id
+        description: One camera visit by one animal. Shared by every track of that visit.
+        data_tests:
+          - not_null
+      - name: device_id
+        data_tests:
+          - not_null
+  - name: gold_daily_encounter_metrics
+    description: >
+      Daily counts at encounter grain. gold_daily_species_metrics counts observation
+      events, and an edge tracker emits several events per animal, so that model answers
+      "how many tracks" while this one answers "how many animals". Separate table rather
+      than extra columns, because encounter grain would change the other model's grain,
+      its uniqueness test, and the Java Gold delivery contract.
+    columns:
+      - name: observed_date
+        data_tests:
+          - not_null
+      - name: device_id
+        data_tests:
+          - not_null
+      - name: encounter_count
+        description: Distinct camera visits. The closest available proxy for animal count.
+        data_tests:
+          - not_null
+      - name: track_count
+        description: Observation events behind those encounters. Always >= encounter_count.
+        data_tests:
+          - not_null
+      - name: tracks_per_encounter
+        description: >
+          Operational signal for edge tracking quality. Above 1 means the tracker was
+          fragmenting animals and the encounter grouping absorbed it; at 1 it was not.
+        data_tests:
+          - not_null
+      - name: species_override_count
+        description: >
+          Encounters where pooling the tracks changed the species answer. A rising value
+          means single-track species decisions are becoming unreliable on their own.
+        data_tests:
+          - not_null
+  - name: gold_daily_species_metrics
+    description: >
+      Latest Core AI decision per event, grouped by the edge observation date rather than
+      analysis completion date. device_id is a dimension column: queries that do not care
+      about the device can still aggregate across it. Consumers that roll up multiple rows
+      must calculate confidence from the sum and count columns instead of averaging averages.
+    columns:
+      - name: observed_date
+        data_tests:
+          - not_null
+      - name: device_id
+        description: Edge device that produced the observation. Joined from silver_observations.
+        data_tests:
+          - not_null
+      - name: species_confidence_sum
+        description: Additive numerator used for a weighted species confidence rollup.
+        data_tests:
+          - not_null
+      - name: species_confidence_count
+        description: Additive denominator used for a weighted species confidence rollup.
+        data_tests:
+          - not_null
+      - name: identity_similarity_sum
+        description: Additive similarity numerator for MATCHED and UNCERTAIN observations.
+        data_tests:
+          - not_null
+      - name: identity_similarity_count
+        description: Additive similarity denominator for MATCHED and UNCERTAIN observations.
+        data_tests:
+          - not_null
+  - name: gold_daily_species_regions
+    description: >
+      Observation-date species metrics grouped on a 0.01-degree GPS grid when location is
+      available. Carries device_id so device and location can be compared independently,
+      which matters for mobile robots where one device covers many grid cells.
+    columns:
+      - name: observed_date
+        data_tests:
+          - not_null
+      - name: device_id
+        description: Edge device that produced the observation. Joined from silver_observations.
+        data_tests:
+          - not_null
+  - name: gold_robot_telemetry_minute
+    description: Per-device minute aggregates for robot driving, attitude, environment, and health charts.
+    columns:
+      - name: observed_minute
+        data_tests:
+          - not_null
+      - name: device_id
+        data_tests:
+          - not_null
+      - name: sample_count
+        data_tests:
+          - not_null
+  - name: gold_robot_daily_operations
+    description: Per-device daily robot operation summary using the sample capture date.
+    columns:
+      - name: observed_date
+        data_tests:
+          - not_null
+      - name: device_id
+        data_tests:
+          - not_null
+      - name: sample_count
+        data_tests:
+          - not_null
+  - name: gold_robot_latest_status
+    description: Latest available operational status for each robot.
+    columns:
+      - name: device_id
+        data_tests:
+          - not_null
+          - unique
+      - name: last_seen_at
+        data_tests:
+          - not_null
+  - name: gold_robot_daily_activity
+    description: Per-device daily mission, command, charging, fault, and safety metrics.
+    columns:
+      - name: observed_date
+        data_tests:
+          - not_null
+      - name: device_id
+        data_tests:
+          - not_null
+  - name: gold_robot_mission_history
+    description: One row per completed or failed robot mission for dashboard history.
+    columns:
+      - name: mission_id
+        data_tests:
+          - not_null
+          - unique
+      - name: device_id
+        data_tests:
+          - not_null
+      - name: mission_started_at
+        data_tests:
+          - not_null
+      - name: mission_status
+        data_tests:
+          - not_null
+  - name: gold_robot_fault_history
+    description: >
+      One row per fault occurrence. Open faults are included with is_open = true and
+      a null cleared_at, so unresolved faults stay visible on dashboards.
+    columns:
+      - name: fault_id
+        data_tests:
+          - not_null
+          - unique
+      - name: device_id
+        data_tests:
+          - not_null
+      - name: raised_at
+        data_tests:
+          - not_null
+      - name: severity
+        data_tests:
+          - not_null
+  - name: gold_reid_separation_daily
+    description: >
+      Daily evidence for whether a species' individuals are separable by embedding.
+      Positive pairs are a query scored against its own encounter; negative pairs are
+      a candidate seen on another device at the same time. Operators read this before
+      moving a species from SHADOW to AUTO_REID. Internal only - not part of the Java
+      Gold snapshot.
+    columns:
+      - name: observed_date
+        data_tests:
+          - not_null
+      - name: species
+        data_tests:
+          - not_null
+      - name: readiness
+        description: >
+          INSUFFICIENT_DATA until both pair counts clear reid_separation_min_pairs.
+          SEPARATED means a usable threshold exists; OVERLAPPING means no threshold
+          separates true from false matches, so re-ID cannot work for this species
+          on this model and ENCOUNTER_ONLY is the honest setting.
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['INSUFFICIENT_DATA', 'SEPARATED', 'MARGINAL', 'OVERLAPPING']
+  - name: gold_robot_operation_status
+    description: >
+      Current operational state per robot derived from operation events: the in-flight
+      mission, an unfinished charging session, and open fault summary. Complements the
+      telemetry-based gold_robot_latest_status.
+    columns:
+      - name: device_id
+        data_tests:
+          - not_null
+          - unique
+      - name: last_event_at
+        data_tests:
+          - not_null
+      - name: last_event_type
+        data_tests:
+          - not_null

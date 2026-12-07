@@ -1,0 +1,538 @@
+.DetectionMap {
+  display: flex;
+  align-items: stretch;
+  height: 100vh;
+  background: var(--bento-bg-page);
+}
+
+.DetectionMap-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+.DetectionMap-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 32px;
+  text-align: center;
+  color: var(--bento-text-secondary);
+}
+
+.DetectionMap-status-error {
+  max-width: 420px;
+  color: #a7344c;
+}
+
+.DetectionMap-status-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.DetectionMap-status-button {
+  padding: 9px 17px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.DetectionMap-status-button--secondary {
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+}
+
+/* 지도는 엣지 투 엣지 — 다른 화면과 달리 콘텐츠 영역에 패딩을 주지 않는다 */
+
+.DetectionMap-canvas-wrap {
+  position: relative;
+  flex: 1 0 0;
+  min-height: 0;
+  overflow: hidden;
+  background: #f0eade;
+}
+
+.DetectionMap-config-notice {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 32px;
+  text-align: center;
+  color: var(--bento-text-secondary);
+}
+
+.DetectionMap-config-notice-sub {
+  max-width: 420px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--bento-text-tertiary);
+}
+
+.DetectionMap-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.DetectionMap-kakao {
+  width: 100%;
+  height: 100%;
+}
+
+/* 마커 (5.8) */
+
+.DetectionMap-marker {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+
+.DetectionMap-marker--selected {
+  width: 16px;
+  height: 16px;
+  background: #a7344c;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+/* 같은 위치에 여러 종/시점이 묶였을 때 건수 표시 — 안 그러면 하나만 있는 줄 알고 지나친다 */
+.DetectionMap-marker-badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 7px;
+  background: var(--bento-text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  color: #fff;
+}
+
+/* 히트맵 (5.9) — 종별이 아니라 밀도 단일 색조. 실제 API가 셀당 count만 주기 때문에
+   Figma처럼 종별로 색을 나누면 없는 데이터를 그리는 셈이 된다(로봇 status와 같은 문제). */
+
+.DetectionMap-heat-cell {
+  border-radius: 50%;
+  filter: blur(10px);
+  pointer-events: none;
+  mix-blend-mode: multiply;
+}
+
+.DetectionMap-heat-cell--low {
+  background: radial-gradient(circle, rgba(0, 128, 128, 0.5) 0%, rgba(0, 128, 128, 0) 75%);
+}
+
+.DetectionMap-heat-cell--mid {
+  background: radial-gradient(circle, rgba(255, 140, 0, 0.55) 0%, rgba(255, 140, 0, 0) 75%);
+}
+
+.DetectionMap-heat-cell--high {
+  background: radial-gradient(circle, rgba(255, 60, 0, 0.6) 0%, rgba(255, 60, 0, 0) 75%);
+}
+
+/* 표시 한도 초과 배너 */
+
+.DetectionMap-warning {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  padding: 9px 17px;
+  border: 1px solid rgba(186, 26, 26, 0.2);
+  border-radius: 12px;
+  background: rgba(255, 218, 214, 0.85);
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  color: var(--bento-text-primary);
+  white-space: nowrap;
+}
+
+/* 플로팅 필터 바 */
+
+.DetectionMap-filter-bar {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  right: 24px;
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+
+.DetectionMap-filter-bar > * {
+  pointer-events: auto;
+}
+
+.DetectionMap-filter-left {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.DetectionMap-floating-button,
+.DetectionMap-floating-select {
+  padding: 9px 17px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(255, 255, 255, 0.9);
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  color: var(--bento-text-primary);
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.05);
+}
+
+.DetectionMap-floating-select {
+  cursor: pointer;
+}
+
+.DetectionMap-team-switcher {
+  font-size: 13px;
+  color: var(--bento-text-primary);
+}
+
+.DetectionMap-period-chips {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.05);
+}
+
+.DetectionMap-period-chip {
+  padding: 9px 12px;
+  border: none;
+  border-right: 1px solid var(--bento-border-strong);
+  background: none;
+  font: inherit;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+}
+
+.DetectionMap-period-chip:last-child {
+  border-right: none;
+}
+
+.DetectionMap-period-chip--active {
+  background: var(--bento-accent-soft);
+  color: var(--bento-accent-dark);
+  font-weight: 500;
+}
+
+/* 마커/히트맵 세그먼트 토글 */
+
+.DetectionMap-segment-toggle {
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.05);
+}
+
+.DetectionMap-segment {
+  padding: 7px 16px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.3px;
+  color: var(--bento-text-secondary);
+  cursor: pointer;
+}
+
+.DetectionMap-segment--active {
+  border-color: var(--bento-border);
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+}
+
+/* 범례 패널 */
+
+.DetectionMap-legend {
+  position: absolute;
+  bottom: 24px;
+  left: 24px;
+  z-index: 4;
+  width: 192px;
+  padding: 17px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+}
+
+.DetectionMap-legend-title {
+  margin: 0 0 9px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--bento-border-strong);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  color: var(--bento-text-primary);
+}
+
+.DetectionMap-legend-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--bento-text-tertiary);
+}
+
+.DetectionMap-legend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.DetectionMap-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+  color: var(--bento-text-primary);
+}
+
+.DetectionMap-legend-dot {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  border-radius: 2px;
+}
+
+.DetectionMap-legend-dot--high {
+  background: #ff3c00;
+}
+
+.DetectionMap-legend-dot--mid {
+  background: #ff8c00;
+}
+
+.DetectionMap-legend-dot--low {
+  background: #008080;
+}
+
+/* 마커 클릭 시 상세 팝업(말풍선) */
+
+.DetectionMap-popup {
+  position: relative;
+  width: 288px;
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15);
+}
+
+.DetectionMap-popup-tail {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  background: var(--bento-bg-card);
+  border-right: 1px solid var(--bento-border-strong);
+  border-bottom: 1px solid var(--bento-border-strong);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.DetectionMap-popup-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  border: none;
+  background: none;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--bento-text-tertiary);
+  cursor: pointer;
+}
+
+/* 한 지점에 여러 건이 묶였을 때 옆으로 넘겨보는 컨트롤 */
+.DetectionMap-popup-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-right: 24px;
+}
+
+.DetectionMap-popup-nav-button {
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font-size: 14px;
+  line-height: 1;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+}
+
+.DetectionMap-popup-nav-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.DetectionMap-popup-nav-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+}
+
+.DetectionMap-popup-loading {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--bento-text-tertiary);
+}
+
+.DetectionMap-popup-main {
+  display: flex;
+  gap: 12px;
+}
+
+.DetectionMap-popup-image {
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: 2px;
+  object-fit: cover;
+}
+
+.DetectionMap-popup-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.DetectionMap-popup-species {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bento-text-primary);
+}
+
+.DetectionMap-popup-scientific {
+  font-family: 'JetBrains Mono', monospace;
+  font-style: italic;
+  font-size: 11px;
+  color: var(--bento-text-secondary);
+}
+
+.DetectionMap-popup-confidence {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border: 1px solid rgba(39, 174, 96, 0.2);
+  border-radius: 2px;
+  background: var(--bento-accent-soft);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--bento-accent);
+}
+
+.DetectionMap-popup-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid var(--bento-border-strong);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--bento-text-secondary);
+}
+
+.DetectionMap-popup-detail-button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: 2px;
+  background: var(--bento-bg-subtle);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+}
+
+.DetectionMap-error {
+  position: absolute;
+  bottom: 24px;
+  right: 24px;
+  z-index: 4;
+  max-width: 320px;
+  padding: 9px 13px;
+  border: 1px solid rgba(167, 52, 76, 0.3);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(255, 255, 255, 0.95);
+  font-size: 12px;
+  color: #a7344c;
+}
+
+@media (max-width: 640px) {
+  .DetectionMap {
+    flex-direction: column;
+    height: auto;
+  }
+
+  /* .DetectionMap-canvas-wrap의 기본 규칙(flex: 1 0 0)이 flex-basis:0을 지정해서,
+     세로 flex 컨테이너(.DetectionMap-body) 안에서는 그 flex-basis가 height보다
+     우선한다 — 부모(.DetectionMap)가 이 모바일 구간에서 height:auto라 나눠줄 여유
+     공간이 없으니, 여기 height:80vh는 무시되고 실제로는 0에 가깝게 찌그러져 지도가
+     전혀 보이지 않았다(카카오맵 자체·SDK 로딩과는 무관한 순수 레이아웃 문제).
+     flex를 꺼서 height가 그대로 적용되게 한다. */
+  .DetectionMap-canvas-wrap {
+    flex: none;
+    height: 80vh;
+  }
+
+  .DetectionMap-filter-bar {
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    flex-direction: column;
+  }
+}

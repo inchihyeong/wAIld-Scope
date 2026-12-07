@@ -1,0 +1,118 @@
+HELP.md
+.gradle
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+# =====================================================================
+#  Secrets — 절대 커밋 금지
+#
+#  ⚠️ .gitignore 는 "아직 추적되지 않은" 파일만 막는다.
+#     이미 커밋된 파일은 여기 적어도 계속 추적된다. 실수로 올렸다면:
+#       git rm --cached <파일>   → 커밋
+#     그리고 그 키는 이미 노출된 것으로 보고 반드시 재발급할 것.
+#     원격에 푸시됐다면 히스토리에 영원히 남는다.
+# =====================================================================
+
+### 환경변수 ###
+# 실제 값. 템플릿은 .env.example 참고 (그건 커밋한다).
+.env
+.env.*
+!.env.example
+
+### 애플리케이션 로컬 설정 ###
+application-local.yaml
+application-local.yml
+application-secret*.yaml
+application-secret*.yml
+*-secrets.yaml
+*-secrets.yml
+
+### 인증서 · 개인키 ###
+# 배포 브로커(MQTT TLS)·RDS·S3 접속에 쓰는 키들. 하나라도 새면 로봇을 남이 굴린다.
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.truststore
+*.crt
+*.cer
+*.der
+*.csr
+*.ppk
+
+### SSH ###
+id_rsa
+id_rsa.*
+id_dsa
+id_ecdsa
+id_ed25519
+id_ed25519.*
+known_hosts
+
+### PGP ###
+*.gpg
+*.asc
+secring.*
+
+### 클라우드 자격증명 ###
+# AWS — SQS 감지 수신·S3·RDS. 운영은 인스턴스 롤을 쓰고 키 파일을 두지 않는다.
+.aws/
+aws-credentials*
+credentials.json
+# GCP — Google OAuth 클라이언트 시크릿, 서비스 계정 키
+service-account*.json
+gcp-*.json
+client_secret*.json
+# Terraform — tfstate 에는 DB 비밀번호·API 키가 평문으로 들어간다
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+
+### 기타 자격증명 ###
+*secret*.txt
+*password*.txt
+*token*.txt
+# MQTT 브로커/로봇 계정 (TODO.md A-13 — 브로커에 수동 등록한 값)
+mqtt-credentials*
+
+### 임시 파일 ###
+*.tmp
+*.bak
+*.orig
+COMMIT_MSG.txt

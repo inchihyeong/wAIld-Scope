@@ -1,0 +1,53 @@
+.Success {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: #f7f9fb;
+  padding: 24px;
+}
+
+.Success-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  max-width: 420px;
+  text-align: center;
+}
+
+.Success-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #006d37;
+}
+
+.Success-card h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 36px;
+  letter-spacing: -0.32px;
+  color: #191c1e;
+}
+
+.Success-card p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: #3d4a3f;
+}
+
+.Success-link {
+  margin-top: 16px;
+  font-size: 14px;
+  color: #006d37;
+  text-decoration: none;
+}
+
+.Success-link:hover {
+  text-decoration: underline;
+}

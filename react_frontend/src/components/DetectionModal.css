@@ -1,0 +1,318 @@
+.DetectionModal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(25, 28, 30, 0.5);
+}
+
+.DetectionModal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 48px);
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  overflow: hidden;
+  box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.25);
+}
+
+.DetectionModal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.DetectionModal-close:hover {
+  background: rgba(0, 0, 0, 0.7);
+}
+
+.DetectionModal-image {
+  width: 100%;
+  height: 280px;
+  object-fit: contain;
+  background: var(--bento-text-primary);
+  flex-shrink: 0;
+}
+
+.DetectionModal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+}
+
+.DetectionModal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.DetectionModal-title {
+  min-width: 0;
+}
+
+.DetectionModal-species {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  color: var(--bento-text-primary);
+}
+
+.DetectionModal-scientific {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--bento-text-secondary);
+  opacity: 0.7;
+}
+
+.DetectionModal-status {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: var(--bento-radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.DetectionModal-status--unverified {
+  background: var(--bento-bg-subtle);
+  color: var(--bento-text-secondary);
+}
+
+.DetectionModal-status--verified {
+  background: var(--bento-accent-soft);
+  color: var(--bento-accent);
+}
+
+.DetectionModal-status--corrected {
+  background: rgba(25, 103, 210, 0.1);
+  color: #1967d2;
+}
+
+.DetectionModal-status--false_positive {
+  background: rgba(167, 52, 76, 0.1);
+  color: #a7344c;
+}
+
+.DetectionModal-correction {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--bento-radius-sm);
+  background: rgba(25, 103, 210, 0.08);
+  font-size: 13px;
+  color: #1967d2;
+}
+
+.DetectionModal-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  margin: 4px 0 0;
+}
+
+.DetectionModal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.DetectionModal-field dt {
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  opacity: 0.7;
+}
+
+.DetectionModal-field dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--bento-text-primary);
+  overflow-wrap: break-word;
+}
+
+.DetectionModal-verify,
+.DetectionModal-individual {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--bento-border);
+}
+
+.DetectionModal-verify-label {
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  opacity: 0.7;
+}
+
+.DetectionModal-verify-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.DetectionModal-verify-button {
+  flex: 1 0 0;
+  padding: 7px 10px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-secondary);
+  cursor: pointer;
+}
+
+.DetectionModal-verify-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.DetectionModal-verify-button--verified {
+  border-color: var(--bento-accent);
+  color: var(--bento-accent);
+}
+
+.DetectionModal-verify-button--false-positive {
+  border-color: #a7344c;
+  color: #a7344c;
+}
+
+.DetectionModal-correction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.DetectionModal-correction-form input {
+  padding: 7px 10px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+  box-sizing: border-box;
+}
+
+.DetectionModal-correction-form input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.DetectionModal-correction-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.DetectionModal-correction-actions button {
+  padding: 7px 13px;
+  border: 1px solid var(--bento-accent);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-on-accent);
+  cursor: pointer;
+}
+
+.DetectionModal-correction-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.DetectionModal-correction-cancel {
+  border-color: var(--bento-border-strong) !important;
+  background: var(--bento-bg-card) !important;
+  color: var(--bento-text-secondary) !important;
+}
+
+.DetectionModal-individual-label {
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  opacity: 0.7;
+}
+
+.DetectionModal-individual-value {
+  font-size: 14px;
+  color: var(--bento-text-primary);
+}
+
+.DetectionModal-individual-form {
+  display: flex;
+  gap: 8px;
+}
+
+.DetectionModal-individual-form input {
+  flex: 1 0 0;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+  box-sizing: border-box;
+}
+
+.DetectionModal-individual-form input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.DetectionModal-individual-form button {
+  flex-shrink: 0;
+  padding: 7px 13px;
+  border: 1px solid var(--bento-accent);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-on-accent);
+  cursor: pointer;
+}
+
+.DetectionModal-individual-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.DetectionModal-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  opacity: 0.6;
+}
+
+.DetectionModal-note--error {
+  color: #a7344c;
+  opacity: 1;
+}
+
+@media (max-width: 520px) {
+  .DetectionModal-fields {
+    grid-template-columns: 1fr;
+  }
+}

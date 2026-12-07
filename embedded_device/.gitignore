@@ -1,0 +1,50 @@
+# ===========================================================================
+# 절대 커밋 금지: 자격증명
+# 이 블록을 지우거나 완화하지 말 것. 개인키가 한 번 커밋되면
+# 나중에 삭제해도 git 히스토리에 영구히 남는다.
+# ===========================================================================
+.env
+agent.env
+apriltag.env
+ingest.env
+site.json
+
+# 위 목록에 없는 이름으로 env 파일을 만들어도 걸리도록.
+# *.example 은 저장소에 들어가는 템플릿이므로 되살린다.
+.env.*
+*.env
+!*.example
+
+config.json
+device.json
+secrets/
+certs/
+
+# 인증서 / 개인키 (확장자 전체)
+*.pem
+*.key
+*.crt
+*.cer
+*.der
+*.p12
+*.pfx
+*.jks
+
+# LiveKit 토큰, API 키를 메모해둔 파일.
+# server/src/.../robot/token/ 패키지를 통째로 삼키지 않도록 파일 패턴으로만 둔다.
+token*.txt
+*token*.json
+api-key*
+*.secret
+
+# ── 빌드 산출물 ──
+build/
+.gradle/
+__pycache__/
+*.pyc
+*.pyo
+
+# ── 런타임 산출물 ──
+*.log
+queue/
+last_sensor.json

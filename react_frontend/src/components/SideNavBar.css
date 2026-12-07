@@ -1,0 +1,231 @@
+.SideNavBar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 256px;
+  height: 90vh;
+  position: sticky;
+  top: 0;
+  padding: 24px 0;
+  overflow: hidden;
+  border-right: 1px solid var(--bento-border);
+  background: var(--bento-bg-card);
+  border-bottom-right-radius: 10px;
+}
+
+.SideNavBar-brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 16px 32px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.SideNavBar-brand-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.SideNavBar-brand-name {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 27px;
+  color: var(--bento-accent);
+}
+
+.SideNavBar-brand-tagline {
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--bento-text-secondary);
+}
+
+.SideNavBar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1 0 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0 12px;
+  overflow: hidden;
+  list-style: none;
+}
+
+.SideNavBar-item {
+  width: 100%;
+}
+
+/* 활성 항목은 좌측 얇은 accent 보더 + 옅은 배경으로만 표시한다(무거운 블록 채움 지양).
+   border-left가 레이아웃을 밀지 않도록 비활성 상태에서도 투명 보더로 폭을 미리 잡아둔다. */
+.SideNavBar-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 9px 14px 9px 12px;
+  border: none;
+  border-left: 3px solid transparent;
+  border-radius: var(--bento-radius-sm);
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--bento-text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.SideNavBar-link:hover {
+  background: var(--bento-bg-subtle);
+  color: var(--bento-text-primary);
+}
+
+/* 팀이 없는 사용자에게는 개요·설정을 뺀 나머지 메뉴가 실질적으로 못 쓰는 화면이다
+   (전부 teamId를 전제로 데이터를 받아온다) — Link 대신 비활성 button으로 렌더링해서
+   클릭 자체가 안 먹히게 하고, 옅은 회색으로 "지금은 못 들어간다"는 걸 보여준다. */
+.SideNavBar-link:disabled,
+.SideNavBar-link--locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.SideNavBar-link--locked:hover {
+  background: none;
+  color: var(--bento-text-secondary);
+}
+
+.SideNavBar-link--active {
+  border-left-color: var(--bento-accent);
+  background: var(--bento-accent-soft);
+  color: var(--bento-accent-dark);
+  font-weight: 600;
+}
+
+.SideNavBar-link--active:hover {
+  background: var(--bento-accent-soft-strong);
+}
+
+.SideNavBar-deploy {
+  padding: 16px;
+}
+
+.SideNavBar-deploy-button {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 22px;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.SideNavBar-deploy-button:hover {
+  background: var(--bento-accent-dark);
+}
+
+/* 모바일 전용 컨트롤 — 데스크톱 폭에서는 숨긴다(아래 640px 미디어쿼리 참고). */
+
+.SideNavBar-toggle {
+  display: none;
+}
+
+.SideNavBar-close {
+  display: none;
+}
+
+.SideNavBar-backdrop {
+  display: none;
+}
+
+/* 640px 이하에서는 사이드바를 화면 밖(왼쪽)에 고정해 숨겨두고, 햄버거 버튼을 눌러야
+   드로어로 밀고 들어오게 한다 — 그전엔 각 페이지가 사이드바를 콘텐츠 위에 전체 폭으로
+   쌓아서 목록이 화면을 다 차지해 버리는 문제가 있었다. */
+@media (max-width: 640px) {
+  .SideNavBar-toggle {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 210;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--bento-border-strong);
+    border-radius: var(--bento-radius-sm);
+    background: var(--bento-bg-card);
+    box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+  }
+
+  .SideNavBar-toggle-bar {
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--bento-text-primary);
+  }
+
+  .SideNavBar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 190;
+    background: rgba(20, 24, 26, 0.45);
+  }
+
+  .SideNavBar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 200;
+    width: 280px;
+    max-width: 85vw;
+    height: 100vh;
+    transform: translateX(-100%);
+    border-bottom-right-radius: 0;
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    transition: transform 0.2s ease;
+  }
+
+  .SideNavBar--open {
+    transform: translateX(0);
+    box-shadow: 0 0 32px rgba(0, 0, 0, 0.25);
+  }
+
+  .SideNavBar-close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 50%;
+    background: var(--bento-bg-subtle);
+    font-size: 20px;
+    line-height: 1;
+    color: var(--bento-text-secondary);
+    cursor: pointer;
+  }
+
+  .SideNavBar-brand {
+    padding-right: 48px;
+  }
+}

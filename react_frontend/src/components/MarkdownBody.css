@@ -1,0 +1,86 @@
+.MarkdownBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--bento-text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.MarkdownBody h1 {
+  margin: 0 0 4px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 22px;
+  color: var(--bento-accent-dark);
+}
+
+.MarkdownBody h2 {
+  margin: 20px 0 4px;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--bento-text-primary);
+}
+
+.MarkdownBody h2:first-child {
+  margin-top: 0;
+}
+
+.MarkdownBody p {
+  margin: 0;
+}
+
+.MarkdownBody blockquote {
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--bento-accent);
+  border-radius: 2px;
+  background: #f0f7f2;
+  color: var(--bento-text-secondary);
+  font-style: italic;
+}
+
+.MarkdownBody ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.MarkdownBody .MarkdownBody-hr {
+  margin: 16px 0;
+  border: none;
+  border-top: 1px solid var(--bento-border-strong);
+}
+
+.MarkdownBody .MarkdownBody-caption {
+  margin-top: 4px;
+  color: var(--bento-text-tertiary);
+  font-size: 12px;
+  font-style: italic;
+}
+
+.MarkdownBody-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.MarkdownBody-table th,
+.MarkdownBody-table td {
+  padding: 8px 12px;
+  border: 1px solid var(--bento-border-strong);
+  text-align: left;
+}
+
+.MarkdownBody-table th {
+  background: var(--bento-bg-subtle);
+  color: var(--bento-text-secondary);
+  font-weight: 700;
+}
+
+.MarkdownBody-table tbody tr:nth-child(even) {
+  background: var(--bento-bg-card);
+}

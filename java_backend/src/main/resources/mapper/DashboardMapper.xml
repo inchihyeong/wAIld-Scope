@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.dashboard.mapper.DashboardMapper">
+
+    <!--
+      홈 지표. 정본은 docs/API_SPEC.md 5.11.
+
+      ★ "오늘" 의 경계를 SQL 에서 만들지 않는다. CURDATE() 나 NOW() 를 쓰면 DB 서버
+        타임존에 결과가 끌려가고, 한국 시각 오전 9시에 날짜가 바뀌는 일이 생긴다.
+        서비스가 tz 로 계산한 UTC 구간을 파라미터로 넘긴다.
+
+      ★ 감지 수치는 FALSE_POSITIVE 를 뺀다. 사람이 오탐이라고 지운 건이 홈 숫자에 남으면
+        검수한 결과가 화면에 반영되지 않는다.
+
+      ★ 종은 정정값 기준이다. 원본으로 세면 사람이 고친 게 통계에 안 잡힌다.
+
+      XML 주석 안에 하이픈 2개를 쓸 수 없다. SAXParseException 으로 기동이 터진다.
+    -->
+    <select id="findByTeamId" resultType="DashboardResponse">
+        <!--
+          onlineCount 는 2026-07-31 에 뺐다. robots.status 를 채울 경로가 없었다.
+          그 값은 MQTT robot/{uid}/status 구독에서 와야 하는데 백엔드가 구독하지 않아
+          등록 직후 기본값 'OFFLINE' 에서 영영 바뀌지 않았다.
+          없는 데이터를 만들어내느니 필드를 없앴다.
+        -->
+        SELECT
+            (SELECT COUNT(*)
+             FROM robots r
+             WHERE r.team_id = #{teamId}
+               AND r.deleted_at IS NULL)                             AS totalRobotCount,
+
+            <!--
+              ★ 관측 횟수다. COUNT(*) 는 트랙 수라 실제보다 부풀려진다 (실측 2.24배) -
+                엣지 트래커가 한 마리를 여러 트랙으로 쪼개고 1트랙 = 1행이기 때문이다.
+                COALESCE 는 encounter_id 가 NULL 인 옛 행 때문에 필요하다.
+                COUNT(DISTINCT) 는 NULL 을 통째로 무시해서, 없으면 이 값이 0 이 된다.
+                자세한 것은 DetectionStatsMapper.xml 의 observationCount 주석.
+            -->
+            (SELECT COUNT(DISTINCT COALESCE(d.encounter_id, d.id))
+             FROM detections d
+             WHERE d.team_id = #{teamId}
+               AND d.verification_status &lt;&gt; 'FALSE_POSITIVE'
+               AND d.detected_at &gt;= #{todayFrom}
+               AND d.detected_at &lt;  #{todayTo})                AS todayDetectionCount,
+
+            (SELECT COUNT(DISTINCT COALESCE(d.species_corrected, d.species))
+             FROM detections d
+             WHERE d.team_id = #{teamId}
+               AND d.verification_status &lt;&gt; 'FALSE_POSITIVE')  AS speciesCount,
+
+            <!-- 병합된 개체는 이력으로만 남기고 세지 않는다 (schema.sql 6번) -->
+            (SELECT COUNT(*)
+             FROM animal_individuals ai
+             WHERE ai.team_id = #{teamId}
+               AND ai.deleted_at IS NULL
+               AND ai.status &lt;&gt; 'MERGED')                      AS individualCount,
+
+            <!--
+              ★ 아래 둘은 COUNT(*) 그대로다. 관측이 아니라 "사람이 눌러야 할 항목 수" 라
+                행이 곧 단위다. 개체 연결도 검수도 행 하나씩 처리하므로 DISTINCT 로 묶으면
+                작업량이 실제보다 적게 보인다.
+            -->
+            (SELECT COUNT(*)
+             FROM detections d
+             WHERE d.team_id = #{teamId}
+               AND d.verification_status &lt;&gt; 'FALSE_POSITIVE'
+               AND d.individual_id IS NULL)                          AS unassignedCount,
+
+            (SELECT COUNT(*)
+             FROM detections d
+             WHERE d.team_id = #{teamId}
+               AND d.verification_status = 'UNVERIFIED')             AS unverifiedCount
+    </select>
+
+</mapper>

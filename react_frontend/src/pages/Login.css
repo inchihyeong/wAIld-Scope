@@ -1,0 +1,356 @@
+.Login {
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+  background: var(--bento-bg-page);
+}
+
+/* Left: branding / image */
+
+.Login-left {
+  position: relative;
+  flex: 1 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #0d1b2a;
+}
+
+.Login-image-wrap {
+  position: absolute;
+  inset: 0;
+  opacity: 0.6;
+}
+
+.Login-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.Login-image-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0));
+}
+
+.Login-brand-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 47px 48px;
+}
+
+.Login-brand-heading {
+  margin: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 400;
+  font-size: 48px;
+  line-height: 52.8px;
+  color: #fff;
+  text-align: center;
+}
+
+.Login-brand-heading span {
+  display: block;
+}
+
+.Login-brand-sub {
+  margin: 0;
+  max-width: 448px;
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--bento-bg-subtle);
+  text-align: center;
+}
+
+/* Right: login form */
+
+.Login-right {
+  position: relative;
+  flex: 1 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px;
+  background: var(--bento-bg-card);
+}
+
+/* 로고를 고정 top 픽셀값으로 절대배치했더니, 로그인 폼에 이메일/비밀번호 필드를
+   추가해 폼이 길어지자(justify-content:center로 세로 중앙정렬되는 폼이 위로 밀리면서)
+   로고와 겹쳤다. 로고를 일반 흐름에 놓고 폼과의 간격을 padding으로 주면, 폼 높이가
+   앞으로 더 바뀌어도 항상 로고 아래에 붙는다(작은 화면용 미디어쿼리가 이미 이 방식이라
+   맞춰준 것뿐이다). */
+.Login-logo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-bottom: 32px;
+}
+
+.Login-logo-kicker {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 32px;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: var(--bento-accent-dark);
+}
+
+.Login-logo-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 40px;
+  line-height: 48px;
+  letter-spacing: -0.8px;
+  color: var(--bento-text-primary);
+}
+
+.Login-form {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 48px;
+  width: 100%;
+  max-width: 448px;
+}
+
+.Login-form-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.Login-form-heading h2 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -0.32px;
+  font-weight: 500;
+  color: var(--bento-text-primary);
+  text-align: center;
+}
+
+.Login-form-heading p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--bento-text-secondary);
+  text-align: center;
+}
+
+.Login-form-action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.Login-google-button-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.Login-google-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  padding: 18px 2px;
+  border: 2px solid var(--bento-border);
+  border-radius: 12px;
+  background: var(--bento-bg-card);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 500;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+  pointer-events: none;
+}
+
+.Login-google-button-wrap:hover .Login-google-button {
+  background: var(--bento-bg-subtle);
+}
+
+/* 실제 구글 로그인 버튼(GIS renderButton)을 투명하게 얹어 클릭을 받는다 */
+.Login-google-overlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+/* 구글 로그인과 이메일/비밀번호 로그인(테스트 계정용) 사이 구분선 */
+.Login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 4px 0;
+}
+
+.Login-divider::before,
+.Login-divider::after {
+  content: '';
+  flex: 1 0 0;
+  height: 1px;
+  background: var(--bento-border);
+}
+
+.Login-divider span {
+  flex-shrink: 0;
+  font-size: 12px;
+  letter-spacing: 0.3px;
+  color: var(--bento-text-tertiary);
+}
+
+.Login-password-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.Login-password-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.Login-password-field span {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.55px;
+  color: var(--bento-text-secondary);
+}
+
+.Login-password-field input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 15px;
+  color: var(--bento-text-primary);
+  box-sizing: border-box;
+}
+
+.Login-password-field input:focus {
+  outline: none;
+  border-color: var(--bento-accent);
+  box-shadow: 0 0 0 3px var(--bento-accent-soft);
+}
+
+.Login-password-submit {
+  width: 100%;
+  padding: 12px;
+  margin-top: 4px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.Login-password-submit:hover:not(:disabled) {
+  border-color: var(--bento-accent);
+  background: var(--bento-accent-soft);
+  color: var(--bento-accent-dark);
+}
+
+.Login-password-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.Login-form-error {
+  margin: 0;
+  font-size: 14px;
+  color: #c0362c;
+  text-align: center;
+}
+
+.Login-form-hint {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--bento-text-secondary);
+  text-align: center;
+}
+
+.Login-footer {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+
+.Login-footer a {
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.55px;
+  color: var(--bento-text-secondary);
+  text-decoration: none;
+}
+
+.Login-footer a:hover {
+  text-decoration: underline;
+}
+
+.Login-footer span {
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--bento-bg-subtle);
+}
+
+@media (max-width: 900px) {
+  .Login {
+    flex-direction: column;
+  }
+
+  .Login-left {
+    min-height: 320px;
+  }
+
+  .Login-right {
+    padding: 48px 24px;
+  }
+
+  .Login-logo {
+    position: static;
+    padding-bottom: 24px;
+  }
+
+  .Login-form {
+    padding-top: 0;
+  }
+
+  .Login-footer {
+    position: static;
+    margin-top: 32px;
+  }
+}

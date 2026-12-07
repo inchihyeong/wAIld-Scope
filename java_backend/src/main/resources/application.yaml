@@ -1,0 +1,132 @@
+spring:
+  application:
+    name: backend
+  task:
+    scheduling:
+      pool:
+        # ★ 기본값이 1 이다. 그러면 @Scheduled 가 전부 한 스레드를 나눠 쓴다 —
+        #   StreamTokenRefresher(10분)가 MQTT 에서 막히면 StreamSessionCleaner(30초)가
+        #   아예 안 돈다. 좀비 세션이 안 닫히면 시청자 수가 줄지 않아 STOP 이 안 나가고,
+        #   아무도 안 보는데 라파가 계속 송출한다(배터리·요금).
+        #   지금 스케줄 작업이 둘이라 2 면 서로 안 막는다.
+        size: 2
+  datasource:
+    # serverTimezone=UTC: 저장·전송 시각은 전부 UTC 로 통일한다 (TODO.md A-8)
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:waildscope}?serverTimezone=UTC&characterEncoding=UTF-8
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.waildscope.backend.domain
+  configuration:
+    map-underscore-to-camel-case: true
+    # ★ record DTO 로 바로 받을 때 필수.
+    #   끄면 생성자 자동매핑이 "컬럼 순서" 기준이라 타입만 맞으면 조용히 뒤바뀐다
+    #   (예: name↔email). 켜면 파라미터 이름으로 붙는다.
+    arg-name-based-constructor-auto-mapping: true
+    # ★ Gold 스냅샷은 값을 타입 없이 List<Object> 로 넘긴다(모델 9개 × 컬럼 20여 개를
+    #   DTO 로 만들지 않기 위해). 그때 null 이 섞이는데 기본값 OTHER 면 드라이버가
+    #   "Invalid column type" 으로 튕긴다. Gold 는 nullable 컬럼이 대부분이라 반드시 필요하다.
+    jdbc-type-for-null: 'NULL'
+
+app:
+  sqs:
+    # 기본 false — 로컬 개발·테스트가 AWS 자격증명 없이도 떠야 한다.
+    enabled: ${SQS_ENABLED:false}
+    # Core AI 가 감지 관측을 넣는 큐. 메시지 1건 = 관측 1건.
+    detection-queue-url: ${SQS_DETECTION_QUEUE_URL:}
+    region: ${AWS_REGION:ap-northeast-2}
+    # 비워 두면 실제 AWS. LocalStack 등 테스트 더블을 붙일 때만 채운다.
+    endpoint: ${AWS_SQS_ENDPOINT:}
+    # long polling. 0 이면 빈 응답을 쉴 새 없이 받아 요청 비용만 나간다.
+    wait-time-seconds: 20
+    max-messages: 10
+  s3:
+    # 기본 false — 로컬 개발·테스트가 AWS 자격증명 없이도 떠야 한다.
+    #
+    # ★ false 면 DB 에 저장된 값을 그대로 내보낸다(패스스루). 더미 데이터의 picsum 주소가
+    #   그대로 살아 있어 프론트가 AWS 없이도 화면을 만들 수 있다.
+    enabled: ${S3_ENABLED:false}
+    # 감지 이미지 버킷. 퍼블릭 접근 차단 상태이며 조회 때 presigned GET URL 로만 연다.
+    bucket: ${S3_BUCKET:}
+    region: ${AWS_REGION:ap-northeast-2}
+    # presigned URL 유효 시간. 목록을 열어둔 채 이 시간을 넘기면 이미지가 깨진다
+    # (새로고침하면 복구). 짧을수록 URL 이 새어 나갔을 때 노출 시간이 준다.
+    presign-ttl-seconds: ${S3_PRESIGN_TTL_SECONDS:900}
+  livekit:
+    # 실시간 주행. 프론트와 라파가 LiveKit Cloud 를 통해 직접 붙고, 서버는 입장 토큰만 발급한다.
+    #
+    # ★ 기본값을 두지 않는다. 비어 있으면 토큰 발급이 막힌다 -
+    #   개발용 키를 박아 두면 그 키로 아무나 룸에 들어올 수 있다.
+    api-key: ${LIVEKIT_API_KEY:}
+    api-secret: ${LIVEKIT_API_SECRET:}
+    # 프론트·라파가 접속할 주소. wss://<프로젝트>.livekit.cloud
+    ws-url: ${LIVEKIT_WS_URL:}
+    # 장치(라파·젯슨) 토큰. 길게 잡되 만료 전 갱신 루프가 있어야 한다.
+    device-token-ttl-seconds: ${LIVEKIT_DEVICE_TTL_SECONDS:3600}
+    # 시청자 토큰. 짧다 - 조종권을 회수해도 이미 나간 토큰은 스스로 사라지지 않아서,
+    # updateParticipant 실시간 강등이 실패했을 때의 2차 방어선이다.
+    viewer-token-ttl-seconds: ${LIVEKIT_VIEWER_TTL_SECONDS:180}
+  internal:
+    # Core AI ↔ Spring 내부 연동 키 (/internal/**). 유저 JWT 와 완전히 분리된 경로다.
+    # 비워 두면 내부 경로가 전부 401 로 막힌다 — 설정 누락이 "아무나 열림" 이 되면 안 되므로 의도한 동작이다.
+    # 운영에서는 반드시 환경변수로 주입할 것.
+    api-key: ${INTERNAL_API_KEY:}
+  jwt:
+    # HS256 서명 키. 최소 32바이트. 생성: openssl rand -base64 48
+    #
+    # ★ 기본값을 두지 않는다. 예전엔 개발용 키가 여기 박혀 있었는데,
+    #   환경변수를 빠뜨린 환경은 "저장소를 읽을 수 있는 누구나 토큰을 위조할 수 있는" 상태로
+    #   조용히 떠 버린다. 비어 있으면 기동을 막는다 (JwtProvider).
+    secret: ${JWT_SECRET:}
+    access-token-validity-seconds: 1800        # 30분
+    refresh-token-validity-seconds: 1209600    # 14일
+  google:
+    # Google Cloud Console에서 발급한 OAuth 2.0 클라이언트 ID (웹 애플리케이션 유형)
+    client-id: ${GOOGLE_CLIENT_ID:your-google-client-id.apps.googleusercontent.com}
+  cookie:
+    refresh-token-name: refreshToken
+    # 로컬(http) 개발에서는 false. 운영(https)에서는 true 로.
+    secure: ${COOKIE_SECURE:false}
+    # 같은 사이트(localhost)면 Lax 로 충분. 프론트/백엔드가 다른 도메인이면 None + secure=true 필요.
+    same-site: ${COOKIE_SAME_SITE:Lax}
+    domain: ${COOKIE_DOMAIN:}
+    # 리프레시 쿠키는 auth 엔드포인트에만 실려 가도록 경로 제한
+    path: /api/v1/auth
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  mqtt:
+    # 로컬 개발용 mosquitto (mqtt/mqtt.yml, 평문 1883). iot-endpoint 가 비어 있을 때만 쓰인다.
+    broker-url: ${MQTT_BROKER_URL:tcp://localhost:1883}
+    # ★ 값이 있으면 AWS IoT Core 모드다 — broker-url·username·password 를 전부 무시하고
+    #   SigV4 로 서명해 wss 로 붙는다. IoT Core 는 아이디/비밀번호 인증을 지원하지 않는다.
+    #   호스트명만 넣는다 (스킴·포트·경로 없이):
+    #     aws iot describe-endpoint --endpoint-type iot:Data-ATS
+    #
+    #   인증서가 필요 없는 이유는 서버가 EC2 인스턴스 역할로 자격증명을 이미 받고 있어서다
+    #   (SQS·S3 와 같은 경로). 대신 역할 정책에 iot:Connect·iot:Publish 가 있어야 한다 —
+    #   SQS/S3 권한이 있다고 IoT 가 열리지 않는다. 없으면 WebSocket 핸드셰이크가 403 으로
+    #   끊기는데 Paho 로그에 이유가 거의 안 남는다.
+    iot-endpoint: ${MQTT_IOT_ENDPOINT:}
+    # 서명 scope 에 들어간다. iot-endpoint 주소의 리전과 달라지면 403 이다.
+    region: ${AWS_REGION:ap-northeast-2}
+    # 비워 두면 실행마다 임의 접미사를 붙인다. 고정값을 쓰려면 인스턴스마다 다르게 줄 것.
+    # ⚠️ IoT 정책 리소스가 client/{이 이름} 이라 와일드카드(client/waildscope-server-*)여야 한다.
+    client-id: ${MQTT_CLIENT_ID:}
+    # mosquitto 전용. IoT 모드에서는 쓰이지 않는다.
+    username: ${MQTT_USERNAME:}
+    password: ${MQTT_PASSWORD:}
+    # 토픽은 robot/{robotUid}/stream · robot/{robotUid}/estop (cmd 는 LiveKit 전환으로 폐기)
+    topic-prefix: ${MQTT_TOPIC_PREFIX:robot}
+
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  endpoints:
+    web:
+      exposure:
+        include: health

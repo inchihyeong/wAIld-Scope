@@ -1,0 +1,177 @@
+.Settings {
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+  background: var(--bento-bg-page);
+}
+
+.Settings-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+.Settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+}
+
+.Settings-header h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--bento-text-primary);
+}
+
+.Settings-panel {
+  padding: 25px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  box-shadow: none;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.Settings-panel:hover {
+  border-color: var(--bento-border-strong);
+  box-shadow: var(--bento-shadow-hover);
+}
+
+.Settings-panel-title {
+  margin: 0 0 16px;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--bento-text-primary);
+}
+
+.Settings-panel-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-subtle);
+  text-align: center;
+  font-size: 14px;
+  color: var(--bento-text-tertiary);
+}
+
+.Settings-panel-empty p {
+  margin: 0;
+}
+
+.Settings-panel-empty--error {
+  border-color: rgba(167, 52, 76, 0.3);
+  background: rgba(167, 52, 76, 0.08);
+  color: #a7344c;
+}
+
+.Settings-panel-empty-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.Settings-panel-empty--error button {
+  padding: 8px 16px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+}
+
+/* 계정 */
+
+.Settings-account {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.Settings-avatar {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.Settings-avatar--fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bento-accent);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--bento-on-accent);
+}
+
+.Settings-account-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+.Settings-account-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bento-text-primary);
+}
+
+.Settings-account-email {
+  font-size: 14px;
+  color: var(--bento-text-secondary);
+}
+
+.Settings-account-joined {
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  opacity: 0.6;
+}
+
+.Settings-logout-button {
+  flex-shrink: 0;
+  padding: 9px 17px;
+  border: 1px solid rgba(167, 52, 76, 0.4);
+  border-radius: var(--bento-radius-sm);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: #a7344c;
+  cursor: pointer;
+}
+
+.Settings-logout-button:hover {
+  background: rgba(167, 52, 76, 0.08);
+}
+
+.Settings-logout-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .Settings {
+    flex-direction: column;
+  }
+
+  .Settings-account {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .Settings-logout-button {
+    width: 100%;
+  }
+}

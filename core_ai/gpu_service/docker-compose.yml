@@ -1,0 +1,15 @@
+services:
+  gpu-inference:
+    build:
+      context: .
+    env_file:
+      - .env
+    ports:
+      - "8081:8080"
+    gpus: all
+    restart: unless-stopped
+    volumes:
+      - gpu_model_cache:/opt/models/huggingface
+
+volumes:
+  gpu_model_cache:

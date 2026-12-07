@@ -1,0 +1,203 @@
+.SpeciesPicker {
+  position: relative;
+}
+
+.SpeciesPicker-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.SpeciesPicker-trigger:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.SpeciesPicker-placeholder {
+  color: var(--bento-text-secondary);
+  opacity: 0.6;
+}
+
+.SpeciesPicker-caret {
+  margin-left: 8px;
+  color: var(--bento-text-secondary);
+  opacity: 0.7;
+}
+
+.SpeciesPicker-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.25);
+}
+
+.SpeciesPicker-search {
+  padding: 7px 10px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+  box-sizing: border-box;
+}
+
+.SpeciesPicker-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 200px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.SpeciesPicker-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.SpeciesPicker-item-select {
+  flex: 1 0 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: none;
+  border-radius: var(--bento-radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.SpeciesPicker-item-select:hover {
+  background: #f3f5f3;
+}
+
+.SpeciesPicker-badge {
+  padding: 1px 6px;
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-subtle);
+  font-size: 11px;
+  color: var(--bento-text-secondary);
+}
+
+.SpeciesPicker-item-name {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border: 1px solid #1967d2;
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font-size: 11px;
+  color: #1967d2;
+  cursor: pointer;
+}
+
+.SpeciesPicker-empty {
+  padding: 8px;
+  font-size: 13px;
+  color: var(--bento-text-secondary);
+  opacity: 0.7;
+  text-align: center;
+}
+
+.SpeciesPicker-addTrigger {
+  padding: 7px 10px;
+  border: 1px dashed var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-secondary);
+  cursor: pointer;
+}
+
+.SpeciesPicker-addTrigger:hover {
+  background: #f3f5f3;
+}
+
+.SpeciesPicker-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.SpeciesPicker-form input {
+  padding: 7px 10px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+  box-sizing: border-box;
+}
+
+.SpeciesPicker-form input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.SpeciesPicker-form-code {
+  margin: 0;
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  opacity: 0.7;
+}
+
+.SpeciesPicker-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.SpeciesPicker-form-actions button {
+  padding: 7px 13px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-secondary);
+  cursor: pointer;
+}
+
+.SpeciesPicker-form-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.SpeciesPicker-form-submit {
+  border-color: var(--bento-accent) !important;
+  background: var(--bento-accent) !important;
+  color: #00391a !important;
+}
+
+.SpeciesPicker-error {
+  margin: 0;
+  font-size: 12px;
+  color: #a7344c;
+}

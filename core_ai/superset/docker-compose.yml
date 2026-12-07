@@ -1,0 +1,70 @@
+services:
+  # Creates/updates the original read-only BI accounts in ClickHouse Cloud.
+  clickhouse-bi-init:
+    image: clickhouse/clickhouse-server:25.8
+    environment:
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:?Set CLICKHOUSE_HOST in superset/.env}
+      CLICKHOUSE_PORT: ${CLICKHOUSE_PORT:-9440}
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-core_ai}
+      CLICKHOUSE_SECURE: ${CLICKHOUSE_SECURE:-true}
+      CLICKHOUSE_ADMIN_USERNAME: ${CLICKHOUSE_ADMIN_USERNAME:?Set CLICKHOUSE_ADMIN_USERNAME in superset/.env}
+      CLICKHOUSE_ADMIN_PASSWORD: ${CLICKHOUSE_ADMIN_PASSWORD:?Set CLICKHOUSE_ADMIN_PASSWORD in superset/.env}
+      CLICKHOUSE_BI_USERNAME: ${CLICKHOUSE_BI_USERNAME:-superset_ro}
+      CLICKHOUSE_BI_PASSWORD: ${CLICKHOUSE_BI_PASSWORD:?Set CLICKHOUSE_BI_PASSWORD in superset/.env}
+      CLICKHOUSE_ANALYST_USERNAME: ${CLICKHOUSE_ANALYST_USERNAME:-analyst_ro}
+      CLICKHOUSE_ANALYST_PASSWORD: ${CLICKHOUSE_ANALYST_PASSWORD:?Set CLICKHOUSE_ANALYST_PASSWORD in superset/.env}
+    volumes:
+      - ./init-clickhouse.sh:/opt/bootstrap/init-clickhouse.sh:ro
+    command: ["sh", "/opt/bootstrap/init-clickhouse.sh"]
+    restart: "no"
+
+  superset-init:
+    build:
+      context: .
+      args:
+        SUPERSET_VERSION: ${SUPERSET_VERSION:-6.1.0}
+    environment: &superset-environment
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?Set SUPERSET_SECRET_KEY in superset/.env}
+      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:?Set SUPERSET_ADMIN_PASSWORD in superset/.env}
+      SUPERSET_ADMIN_EMAIL: ${SUPERSET_ADMIN_EMAIL:-admin@example.com}
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:?Set CLICKHOUSE_HOST in superset/.env}
+      CLICKHOUSE_HTTP_PORT: ${CLICKHOUSE_HTTP_PORT:-8443}
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-core_ai}
+      CLICKHOUSE_SECURE: ${CLICKHOUSE_SECURE:-true}
+      CLICKHOUSE_BI_USERNAME: ${CLICKHOUSE_BI_USERNAME:-superset_ro}
+      CLICKHOUSE_BI_PASSWORD: ${CLICKHOUSE_BI_PASSWORD:?Set CLICKHOUSE_BI_PASSWORD in superset/.env}
+      SCARF_ANALYTICS: "false"
+    volumes:
+      - superset_home:/app/superset_home
+      - ./init-superset.sh:/opt/bootstrap/init-superset.sh:ro
+    command: ["sh", "/opt/bootstrap/init-superset.sh"]
+    depends_on:
+      clickhouse-bi-init:
+        condition: service_completed_successfully
+    restart: "no"
+
+  superset:
+    build:
+      context: .
+      args:
+        SUPERSET_VERSION: ${SUPERSET_VERSION:-6.1.0}
+    environment: *superset-environment
+    volumes:
+      - superset_home:/app/superset_home
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        gunicorn --bind 0.0.0.0:8088 --workers 2 --worker-class gthread
+        --threads 20 --timeout 120 --limit-request-line 0
+        --limit-request-field_size 0 "superset.app:create_app()"
+    ports:
+      - "8088:8088"
+    depends_on:
+      superset-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  superset_home:

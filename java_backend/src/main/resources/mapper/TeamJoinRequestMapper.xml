@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.team.mapper.TeamJoinRequestMapper">
+
+    <!--
+      DTO(record) 매핑은 생성자 파라미터 "이름" 으로 붙는다
+      (arg-name-based-constructor-auto-mapping=true). 조회 컬럼에 카멜케이스 별칭을 반드시 준다.
+    -->
+
+    <select id="findPendingByUserId" resultType="MyJoinRequestResponse">
+        SELECT r.id           AS id,
+               r.team_id      AS teamId,
+               t.name         AS teamName,
+               r.requested_at AS requestedAt
+        FROM team_join_requests r
+        JOIN teams t ON t.id = r.team_id
+        WHERE r.user_id = #{userId}
+          AND r.status = 'PENDING'
+          AND t.deleted_at IS NULL
+        ORDER BY r.requested_at DESC
+    </select>
+
+    <select id="findPendingByTeamId" resultType="TeamJoinRequestResponse">
+        SELECT r.id           AS id,
+               r.user_id      AS userId,
+               u.name         AS userName,
+               u.email        AS userEmail,
+               r.requested_at AS requestedAt
+        FROM team_join_requests r
+        JOIN users u ON u.id = r.user_id
+        WHERE r.team_id = #{teamId}
+          AND r.status = 'PENDING'
+        ORDER BY r.requested_at DESC
+    </select>
+
+    <select id="findById" resultType="TeamJoinRequest">
+        SELECT *
+        FROM team_join_requests
+        WHERE id = #{id}
+    </select>
+
+    <select id="existsPending" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM team_join_requests
+            WHERE team_id = #{teamId}
+              AND user_id = #{userId}
+              AND status = 'PENDING'
+        )
+    </select>
+
+    <!-- pending_user_id 는 generated column 이므로 넣지 않는다 (넣으면 에러) -->
+    <insert id="insert" parameterType="TeamJoinRequest" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO team_join_requests (team_id, user_id, status)
+        VALUES (#{teamId}, #{userId}, #{status})
+    </insert>
+
+    <!-- 행은 지우지 않고 상태만 바꾼다(이력 보존). PENDING 일 때만 바뀌게 해 이중 처리를 막는다 -->
+    <update id="updateStatus">
+        UPDATE team_join_requests
+        SET status       = #{status},
+            responded_by = #{respondedBy},
+            responded_at = #{respondedAt}
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+</mapper>

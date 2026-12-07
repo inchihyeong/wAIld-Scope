@@ -1,0 +1,21 @@
+{
+  "QueueConfigurations": [
+    {
+      "Id": "DetectionImageCreated",
+      "QueueArn": "REPLACE_SQS_QUEUE_ARN",
+      "Events": [
+        "s3:ObjectCreated:*"
+      ],
+      "Filter": {
+        "Key": {
+          "FilterRules": [
+            {
+              "Name": "prefix",
+              "Value": "events/"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

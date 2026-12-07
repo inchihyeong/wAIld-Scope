@@ -1,0 +1,6 @@
+# Local non-container installation only. Docker uses Dockerfile.airflow.
+# Run from the repository root so the DAG can import app.reconciliation.
+-e .
+apache-airflow==3.3.0
+clickhouse-connect>=0.8,<1
+dbt-clickhouse==1.10.1

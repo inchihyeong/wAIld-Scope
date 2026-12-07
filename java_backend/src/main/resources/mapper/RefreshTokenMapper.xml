@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.auth.mapper.RefreshTokenMapper">
+
+    <insert id="insert" parameterType="RefreshToken" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO refresh_tokens (user_id, token, expires_at, revoked)
+        VALUES (#{userId}, #{token}, #{expiresAt}, #{revoked})
+    </insert>
+
+    <select id="findByToken" resultType="RefreshToken">
+        SELECT *
+        FROM refresh_tokens
+        WHERE token = #{token}
+    </select>
+
+    <update id="revokeByToken">
+        UPDATE refresh_tokens
+        SET revoked = TRUE
+        WHERE token = #{token}
+    </update>
+
+    <update id="revokeAllByUserId">
+        UPDATE refresh_tokens
+        SET revoked = TRUE
+        WHERE user_id = #{userId}
+    </update>
+</mapper>

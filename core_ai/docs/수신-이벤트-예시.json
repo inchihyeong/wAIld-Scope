@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "event_id": "d8ecb4ec-7c86-4fbd-b33e-916e44d445e1",
+  "device_id": "DEVICE_01",
+  "track_id": 7,
+  "species_candidate": "dog",
+  "species_confidence": 0.91,
+  "edge_taxonomy_version": "jetson-yolo-v1",
+  "first_seen_at": "2026-07-20T14:32:10.235+09:00",
+  "last_seen_at": "2026-07-20T14:32:15.402+09:00",
+  "duration_ms": 5167,
+  "frame_count": 138,
+  "valid_frame_count": 121,
+  "gps": {
+    "latitude": 35.3221,
+    "longitude": 127.7302
+  },
+  "environment": {
+    "temperature_c": 27.4,
+    "humidity_percent": 63.8
+  },
+  "representative_images": [
+    {
+      "s3_key": "observations/device_id=DEVICE_01/date=2026-07-20/d8ecb4ec-7c86-4fbd-b33e-916e44d445e1/01.jpg",
+      "file_name": "DEVICE01_TRACK0007_20260720T143210_01.jpg",
+      "captured_at": "2026-07-20T14:32:10.735+09:00",
+      "detection_confidence": 0.94,
+      "quality_score": 0.91,
+      "bbox": {
+        "x_min": 0.412,
+        "y_min": 0.335,
+        "x_max": 0.681,
+        "y_max": 0.792
+      },
+      "frame_width_px": 1920,
+      "frame_height_px": 1080
+    },
+    {
+      "s3_key": "observations/device_id=DEVICE_01/date=2026-07-20/d8ecb4ec-7c86-4fbd-b33e-916e44d445e1/02.jpg",
+      "file_name": "DEVICE01_TRACK0007_20260720T143212_02.jpg",
+      "captured_at": "2026-07-20T14:32:12.201+09:00",
+      "detection_confidence": 0.92,
+      "quality_score": 0.88,
+      "bbox": {
+        "x_min": 0.388,
+        "y_min": 0.352,
+        "x_max": 0.664,
+        "y_max": 0.815
+      },
+      "frame_width_px": 1920,
+      "frame_height_px": 1080
+    }
+  ],
+  "processing_status": "READY_FOR_CORE_AI"
+}

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.control.mapper.ControlSessionMapper">
+
+    <!--
+      타임아웃 10초는 API_SPEC.md 7.3 이 정본이다 (앱 PING 3초 / 타임아웃 10초 / 정리 5초).
+      RobotMapper.xml 의 점유 판정과 같은 기준을 써야 한다 —
+      두 곳이 어긋나면 목록엔 "조종 중"인데 회수는 "세션 없음"이 되는 상태가 생긴다.
+    -->
+    <select id="findLiveByRobotId" resultType="ActiveSession">
+        SELECT cs.id      AS id,
+               cs.user_id AS userId,
+               u.name     AS userName
+        FROM control_sessions cs
+        JOIN users u ON u.id = cs.user_id
+        WHERE cs.robot_id = #{robotId}
+          AND cs.status = 'ACTIVE'
+          AND cs.last_ping_at > DATE_SUB(NOW(), INTERVAL 10 SECOND)
+        ORDER BY cs.started_at DESC
+        LIMIT 1
+    </select>
+
+    <!--
+      status='ACTIVE' 조건을 WHERE 에 남겨 둔다. 두 사람이 동시에 회수를 눌러도
+      뒤에 온 UPDATE 는 0행이 되어 "내가 회수했다"고 두 번 보고하지 않는다.
+    -->
+    <update id="forceRelease">
+        UPDATE control_sessions
+        SET status     = 'FORCED',
+            ended_at   = NOW(),
+            end_reason = 'FORCED'
+        WHERE id = #{sessionId}
+          AND status = 'ACTIVE'
+    </update>
+
+</mapper>

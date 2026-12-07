@@ -1,0 +1,17 @@
+# 저장소에는 항상 LF로 저장한다. Windows에서 클론해도 아래 파일들은 LF로 받는다.
+#
+# 왜 필요한가: 지금 .sh 파일과 Dockerfile이 CRLF로 저장돼 있었다. 리눅스(젯슨)에서
+# `./script.sh`로 실행하면 셔뱅이 `#!/bin/bash\r`로 읽혀 "bad interpreter" 오류가 난다.
+# 파이썬 파일도 CRLF면 diff가 전부 "전체 변경"으로 잡혀 리뷰가 불가능해진다.
+* text=auto eol=lf
+
+# 바이너리는 건드리지 않는다
+*.pdf   binary
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.mp4   binary
+*.pt    binary
+*.onnx  binary
+*.engine binary
+*.zip   binary

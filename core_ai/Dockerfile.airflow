@@ -1,0 +1,13 @@
+FROM apache/airflow:3.3.0-python3.12
+
+WORKDIR /opt/core-ai
+
+COPY --chown=airflow:root pyproject.toml README.md ./
+COPY --chown=airflow:root app ./app
+
+# Keep the bundled Airflow version fixed while adding this project's runtime
+# package and the ClickHouse dbt adapter.
+RUN pip install --no-cache-dir \
+    "apache-airflow==${AIRFLOW_VERSION}" \
+    "dbt-clickhouse==1.10.1" \
+    /opt/core-ai

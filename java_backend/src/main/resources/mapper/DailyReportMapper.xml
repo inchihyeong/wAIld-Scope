@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.report.mapper.DailyReportMapper">
+
+    <!--
+      Core AI 일일 리포트. 정본은 docs/other/Java-내부-API-구현-요청-계약.md 3장.
+
+      ★ 멱등 키가 report_date 다 (report_id 가 아니다).
+        계약상 멱등 키는 report_id 지만 값이 report-{reportDate} 라 둘은 1:1 이고,
+        우리 조회 경로는 "그날의 리포트" 하나다. 날짜를 키로 두면 같은 날 두 행이
+        생길 수 없고, 리포트를 재생성해 report_id 가 달라져도 그날 것을 덮어쓴다.
+
+      ★ 재전송은 덮어쓴다. Gold 스냅샷(같은 id 에 다른 내용 = 409)과 정반대다 -
+        409 로 거절하면 Airflow 재시도 루프에 갇힌다 (계약 0장).
+
+      XML 주석 안에 하이픈 2개를 쓸 수 없다. SAXParseException 으로 기동이 터진다.
+    -->
+
+    <sql id="summaryColumns">
+        r.report_id      AS reportId,
+        r.report_date    AS reportDate,
+        r.schema_version AS schemaVersion,
+        r.generated_at   AS generatedAt,
+        r.model          AS model,
+        r.language       AS language,
+        r.title          AS title,
+        r.summary        AS summary,
+        r.highlights     AS highlights,
+        r.received_at    AS receivedAt,
+        r.updated_at     AS updatedAt
+    </sql>
+
+    <select id="existsByDate" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM daily_reports WHERE report_date = #{reportDate})
+    </select>
+
+    <!--
+      ★ received_at 을 UPDATE 목록에 넣지 않는다. "처음 받은 시각" 이라 덮어쓰면
+        재전송할 때마다 갱신되어 원래 뜻을 잃는다. updated_at 은 DB 가 자동으로 올린다.
+    -->
+    <insert id="upsert">
+        INSERT INTO daily_reports
+            (report_id, report_date, schema_version, generated_at, model, language,
+             title, summary, body, highlights)
+        VALUES
+            (#{r.reportId}, #{r.reportDate}, #{r.schemaVersion}, #{r.generatedAt},
+             #{r.model}, #{r.language}, #{r.title}, #{r.summary}, #{r.body}, #{r.highlights})
+        ON DUPLICATE KEY UPDATE
+            report_id      = VALUES(report_id),
+            schema_version = VALUES(schema_version),
+            generated_at   = VALUES(generated_at),
+            model          = VALUES(model),
+            language       = VALUES(language),
+            title          = VALUES(title),
+            summary        = VALUES(summary),
+            body           = VALUES(body),
+            highlights     = VALUES(highlights)
+    </insert>
+
+    <select id="findByDate" resultType="DailyReport">
+        SELECT <include refid="summaryColumns"/>,
+               r.body AS body
+        FROM daily_reports r
+        WHERE r.report_date = #{reportDate}
+    </select>
+
+    <!--
+      ★ body 를 빼고 조회한다. 본문이 최대 64KB 라 30일치면 응답이 2MB 인데
+        목록에서 읽는 건 제목·요약·하이라이트뿐이다.
+
+      최근 날짜부터 준다. 리포트 목록을 여는 이유가 대부분 "요즘 어땠나" 다.
+    -->
+    <select id="findSummaries" resultType="DailyReport">
+        SELECT <include refid="summaryColumns"/>
+        FROM daily_reports r
+        <where>
+            <if test="from != null">AND r.report_date &gt;= #{from}</if>
+            <if test="to != null">AND r.report_date &lt;= #{to}</if>
+        </where>
+        ORDER BY r.report_date DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

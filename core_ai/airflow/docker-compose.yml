@@ -1,0 +1,170 @@
+x-airflow-common: &airflow-common
+  build:
+    context: ..
+    dockerfile: Dockerfile.airflow
+  image: core-ai-airflow:3.3.0
+  env_file:
+    - .env
+  environment: &airflow-common-environment
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.providers.fab.auth_manager.fab_auth_manager.FabAuthManager
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DEFAULT_TIMEZONE: Asia/Seoul
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-api-server:8080/execution/
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_POSTGRES_PASSWORD}@airflow-postgres/airflow
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__API_AUTH__JWT_ISSUER: core-ai-airflow
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:?Set CLICKHOUSE_HOST in airflow/.env}
+    CLICKHOUSE_PORT: ${CLICKHOUSE_PORT:-8443}
+    CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-core_ai}
+    CLICKHOUSE_USERNAME: ${CLICKHOUSE_USERNAME:?Set CLICKHOUSE_USERNAME in airflow/.env}
+    CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in airflow/.env}
+    CLICKHOUSE_SECURE: ${CLICKHOUSE_SECURE:-true}
+    AWS_REGION: ${AWS_REGION:-ap-northeast-2}
+    AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+    AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+    AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+    S3_BUCKET: ${S3_BUCKET:-wildlife-core-ai-local}
+    JAVA_GOLD_DELIVERY_ENABLED: ${JAVA_GOLD_DELIVERY_ENABLED:-false}
+    JAVA_GOLD_BASE_URL: ${JAVA_GOLD_BASE_URL:-}
+    JAVA_GOLD_API_KEY: ${JAVA_GOLD_API_KEY:-}
+    JAVA_GOLD_TIMEOUT_SECONDS: ${JAVA_GOLD_TIMEOUT_SECONDS:-30}
+    JAVA_GOLD_MAX_PAYLOAD_BYTES: ${JAVA_GOLD_MAX_PAYLOAD_BYTES:-10000000}
+    SPRING_CORRECTIONS_PULL_ENABLED: ${SPRING_CORRECTIONS_PULL_ENABLED:-false}
+    SPRING_CORRECTIONS_PAGE_LIMIT: ${SPRING_CORRECTIONS_PAGE_LIMIT:-500}
+    DAILY_REPORT_ENABLED: ${DAILY_REPORT_ENABLED:-false}
+    DAILY_REPORT_DELIVERY_ENABLED: ${DAILY_REPORT_DELIVERY_ENABLED:-false}
+    GMS_API_KEY: ${GMS_API_KEY:-}
+    GMS_OPENAI_BASE_URL: ${GMS_OPENAI_BASE_URL:-https://gms.ssafy.io/gmsapi/api.openai.com/v1}
+    DAILY_REPORT_LLM_MODEL: ${DAILY_REPORT_LLM_MODEL:-gpt-5.2}
+  user: "${AIRFLOW_UID:-50000}:0"
+  volumes:
+    - ./dags:/opt/airflow/dags:ro
+    - ../dbt:/opt/airflow/dbt:ro
+    - airflow_dbt_target:/opt/airflow/dbt/target
+    - airflow_dbt_logs:/opt/airflow/dbt/logs
+    - airflow_logs:/opt/airflow/logs
+  networks:
+    - default
+  depends_on:
+    airflow-postgres:
+      condition: service_healthy
+
+services:
+  airflow-postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_POSTGRES_PASSWORD}
+      POSTGRES_DB: airflow
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+    volumes:
+      - airflow_postgres_data:/var/lib/postgresql/data
+    networks:
+      - default
+    restart: unless-stopped
+
+  airflow-init:
+    <<: *airflow-common
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        mkdir -p /opt/airflow/logs /opt/airflow/dbt/logs /opt/airflow/dbt/target
+        chown -R "${AIRFLOW_UID:-50000}:0" \
+          /opt/airflow/logs /opt/airflow/dbt/logs /opt/airflow/dbt/target
+        exec /entrypoint airflow version
+    environment:
+      <<: *airflow-common-environment
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USERNAME:-airflow}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-airflow}
+    user: "0:0"
+    restart: "no"
+
+  airflow-api-server:
+    <<: *airflow-common
+    command: api-server
+    ports:
+      - "${AIRFLOW_API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  airflow-scheduler:
+    <<: *airflow-common
+    command: scheduler
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "airflow jobs check --job-type SchedulerJob --hostname \"$${HOSTNAME}\"",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+      airflow-api-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  airflow-dag-processor:
+    <<: *airflow-common
+    command: dag-processor
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "airflow jobs check --job-type DagProcessorJob --hostname \"$${HOSTNAME}\"",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+      airflow-api-server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  airflow-cli:
+    <<: *airflow-common
+    profiles: ["debug"]
+    command: airflow
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      airflow-init:
+        condition: service_completed_successfully
+
+volumes:
+  airflow_postgres_data:
+  airflow_logs:
+  airflow_dbt_target:
+  airflow_dbt_logs:

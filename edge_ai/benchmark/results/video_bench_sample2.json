@@ -1,0 +1,113 @@
+{
+  "tag": "sample2",
+  "model_path": "benchmark/weights/MDV6-yolov10-c-fp16.engine",
+  "imgsz": 640,
+  "conf_thres": 0.4,
+  "video": {
+    "path": "samples/sample_2.mp4",
+    "width": 670,
+    "height": 1018,
+    "fps": 30.0,
+    "total_frames": 209,
+    "duration_s": 6.97
+  },
+  "load_time_s": 3.682,
+  "frames_processed": 209,
+  "wall_elapsed_s": 13.16,
+  "avg_fps": 15.88,
+  "track_count": 1,
+  "total_rep_images": 5,
+  "total_valid_frames_across_tracks": 209,
+  "confidence_distribution": {
+    "count": 215,
+    "min": 0.4502,
+    "max": 0.9697,
+    "mean": 0.9281,
+    "median": 0.9507
+  },
+  "tracks": [
+    {
+      "track_id": 1,
+      "frame_count": 209,
+      "valid_frame_count": 209,
+      "duration_s": 6.933,
+      "rep_image_count": 5,
+      "avg_conf": 0.9397,
+      "max_conf": 0.9697,
+      "quality_status": "OK"
+    }
+  ],
+  "representative_image_quality_logs": [
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T171530_01.jpg",
+      "quality_score": 2.4623,
+      "breakdown": {
+        "confidence": 0.96337890625,
+        "size": 0.4989231957716858,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -1.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1714.2200613518346
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T171532_02.jpg",
+      "quality_score": 2.4436,
+      "breakdown": {
+        "confidence": 0.9541015625,
+        "size": 0.4895126916936768,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -1.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1778.1145307293834
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T171533_03.jpg",
+      "quality_score": 2.5002,
+      "breakdown": {
+        "confidence": 0.9658203125,
+        "size": 0.5343543309798768,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -1.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1748.2811507050667
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T171534_04.jpg",
+      "quality_score": 2.525,
+      "breakdown": {
+        "confidence": 0.96142578125,
+        "size": 0.5635897279305944,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -1.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1779.455913855105
+      }
+    },
+    {
+      "track_id": 1,
+      "file_name": "DEVICE01_TRACK0001_20260728T171535_05.jpg",
+      "quality_score": 2.5063,
+      "breakdown": {
+        "confidence": 0.9482421875,
+        "size": 0.5580423151937618,
+        "sharpness": 1.0,
+        "completeness": 1.0,
+        "boundary_penalty": -1.0,
+        "occlusion_penalty": -0.0,
+        "sharpness_raw": 1664.3553966679506
+      }
+    }
+  ],
+  "error": null
+}

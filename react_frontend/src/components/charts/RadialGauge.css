@@ -1,0 +1,30 @@
+.RadialGauge {
+  position: relative;
+}
+
+.RadialGauge-track,
+.RadialGauge-fill {
+  fill: none;
+}
+
+.RadialGauge-track {
+  stroke: var(--bento-bg-subtle);
+}
+
+.RadialGauge-fill {
+  stroke: var(--bento-accent);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.3s ease;
+}
+
+.RadialGauge-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+}

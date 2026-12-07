@@ -1,0 +1,677 @@
+.TeamManage {
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+  background: var(--bento-bg-page);
+}
+
+.TeamManage-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+.TeamManage-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 32px;
+  text-align: center;
+  color: var(--bento-text-secondary);
+}
+
+.TeamManage-status-error {
+  max-width: 420px;
+  color: #a7344c;
+}
+
+.TeamManage-status-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.TeamManage-status-button {
+  padding: 9px 17px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.TeamManage-status-button--secondary {
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+}
+
+.TeamManage-header h1 {
+  margin: 0 0 4px;
+  font-size: 24px;
+  line-height: 32px;
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-header p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--bento-text-secondary);
+}
+
+.TeamManage-header .TeamManage-description {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--bento-text-tertiary);
+}
+
+/* 팀 전환 드롭다운 — 구조·메뉴 스타일은 components/TeamSwitcher.css가 담당하고,
+   여기서는 이 페이지 헤더 맥락(글자 크기·색)만 얹는다. */
+
+.TeamManage-team-switcher {
+  font-size: 16px;
+  color: var(--bento-text-secondary);
+}
+
+.TeamManage-action-error {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid rgba(167, 52, 76, 0.3);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(167, 52, 76, 0.08);
+  color: #a7344c;
+  font-size: 14px;
+}
+
+.TeamManage-panel {
+  padding: 25px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  box-shadow: none;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.TeamManage-panel:hover {
+  border-color: var(--bento-border-strong);
+  box-shadow: var(--bento-shadow-hover);
+}
+
+.TeamManage-panel-title {
+  margin: 0 0 16px;
+  font-size: 18px;
+  line-height: 28px;
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-panel-empty {
+  padding: 16px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-subtle);
+  text-align: center;
+  font-size: 14px;
+  color: var(--bento-text-tertiary);
+}
+
+.TeamManage-panel-empty--error {
+  border-color: rgba(167, 52, 76, 0.3);
+  background: rgba(167, 52, 76, 0.08);
+  color: #a7344c;
+}
+
+/* 팀원 목록 */
+
+.TeamManage-member-list,
+.TeamManage-request-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.TeamManage-member {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  flex-wrap: wrap;
+}
+
+.TeamManage-member-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.TeamManage-member-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-member-me {
+  padding: 1px 8px;
+  border-radius: 2px;
+  background: var(--bento-accent-soft);
+  font-size: 11px;
+  color: var(--bento-accent);
+}
+
+.TeamManage-member-email {
+  font-size: 14px;
+  color: var(--bento-text-secondary);
+}
+
+.TeamManage-member-joined {
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  opacity: 0.6;
+}
+
+.TeamManage-member-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.TeamManage-role-select {
+  padding: 6px 10px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 14px;
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-role-select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.TeamManage-role-badge {
+  padding: 4px 10px;
+  border-radius: var(--bento-radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.TeamManage-role-badge--owner {
+  background: var(--bento-accent-soft-strong);
+  color: var(--bento-accent-dark);
+}
+
+.TeamManage-role-badge--manager {
+  background: var(--bento-accent-soft);
+  color: var(--bento-accent);
+}
+
+.TeamManage-role-badge--member {
+  background: var(--bento-bg-subtle);
+  color: var(--bento-text-secondary);
+}
+
+.TeamManage-remove-button {
+  padding: 6px 12px;
+  border: 1px solid rgba(167, 52, 76, 0.4);
+  border-radius: var(--bento-radius-sm);
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: #a7344c;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+/* 팀원 삭제·팀 나가기 둘 다 이 클래스를 쓴다 — 위험 동작이라는 걸 호버에서 꽉 찬
+   빨간 배경으로 분명하게 알린다. */
+.TeamManage-remove-button:hover:not(:disabled) {
+  border-color: #a7344c;
+  background: #a7344c;
+  color: #ffffff;
+}
+
+.TeamManage-remove-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.TeamManage-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #a7344c;
+}
+
+.TeamManage-confirm-button {
+  padding: 4px 10px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 12px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+}
+
+.TeamManage-confirm-button--danger {
+  border-color: #a7344c;
+  background: #a7344c;
+  color: #fff;
+}
+
+.TeamManage-confirm-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.TeamManage-transfer-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border: 1px solid rgba(167, 52, 76, 0.3);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(167, 52, 76, 0.08);
+  font-size: 14px;
+  color: #a7344c;
+}
+
+/* 로봇 */
+
+.TeamManage-robot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.TeamManage-robot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  flex-wrap: wrap;
+}
+
+.TeamManage-robot-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.TeamManage-robot-name {
+  font-weight: 600;
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-robot-uid {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  opacity: 0.7;
+}
+
+.TeamManage-robot-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.TeamManage-robot-status {
+  padding: 4px 10px;
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-subtle);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bento-text-secondary);
+}
+
+.TeamManage-robot-copy {
+  padding: 6px 12px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 13px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+}
+
+.TeamManage-robot-copy:hover {
+  border-color: var(--bento-accent-dark);
+}
+
+.TeamManage-robot-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.TeamManage-robot-add-input {
+  flex: 1 0 200px;
+  padding: 9px 12px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 14px;
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-robot-add-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.TeamManage-robot-add-button {
+  padding: 9px 17px;
+  border: 1px solid var(--bento-accent);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  font: inherit;
+  font-size: 14px;
+  color: var(--bento-on-accent);
+  cursor: pointer;
+}
+
+.TeamManage-robot-add-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 가입 신청 */
+
+.TeamManage-request {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  flex-wrap: wrap;
+}
+
+.TeamManage-request-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.TeamManage-request-name {
+  font-weight: 600;
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-request-email {
+  font-size: 14px;
+  color: var(--bento-text-secondary);
+}
+
+.TeamManage-request-time {
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  opacity: 0.6;
+}
+
+.TeamManage-request-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.TeamManage-approve-button,
+.TeamManage-reject-button {
+  padding: 8px 16px;
+  border-radius: var(--bento-radius-sm);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.TeamManage-approve-button {
+  border: 1px solid var(--bento-accent);
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+}
+
+.TeamManage-reject-button {
+  border: 1px solid var(--bento-border-strong);
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-approve-button:disabled,
+.TeamManage-reject-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 초대 코드 */
+
+.TeamManage-code {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.TeamManage-code-value {
+  padding: 10px 16px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-subtle);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 18px;
+  letter-spacing: 2px;
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-code-empty {
+  font-size: 14px;
+  color: var(--bento-text-tertiary);
+}
+
+.TeamManage-code-copy,
+.TeamManage-code-issue {
+  padding: 9px 17px;
+  border-radius: var(--bento-radius-sm);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.TeamManage-code-copy {
+  border: 1px solid var(--bento-border-strong);
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-code-issue {
+  border: 1px solid var(--bento-accent);
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+}
+
+.TeamManage-code-issue:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.TeamManage-code-hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--bento-text-secondary);
+  opacity: 0.7;
+}
+
+/* 다른 팀 생성·참가 */
+
+.TeamManage-other-team-desc {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--bento-text-secondary);
+}
+
+.TeamManage-other-team-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.TeamManage-other-team-button {
+  padding: 9px 17px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 14px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+}
+
+.TeamManage-other-team-button:hover {
+  border-color: var(--bento-accent-dark);
+}
+
+.TeamManage-other-team-button--primary {
+  border-color: var(--bento-accent);
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+}
+
+.TeamManage-other-team-button--primary:hover {
+  background: var(--bento-accent-dark);
+  border-color: var(--bento-accent-dark);
+}
+
+/* 팀 삭제 (위험 구역) — .TeamManage-panel:hover가 클래스+가상클래스라 이 단일 클래스
+   규칙보다 명시도가 높아서, 이 규칙 뒤에만 두면 호버 시 위험 보더가 회색으로 덮인다.
+   호버 상태에서도 위험 톤을 유지하도록 :hover 짝을 따로 둔다. */
+.TeamManage-panel--danger {
+  border-color: rgba(167, 52, 76, 0.3);
+}
+
+.TeamManage-panel--danger:hover {
+  border-color: rgba(167, 52, 76, 0.5);
+}
+
+.TeamManage-danger-desc {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--bento-text-secondary);
+}
+
+.TeamManage-delete-team-button {
+  padding: 9px 17px;
+  border: 1px solid #a7344c;
+  border-radius: var(--bento-radius-sm);
+  background: #a7344c;
+  font: inherit;
+  font-size: 14px;
+  color: #fff;
+  cursor: pointer;
+}
+
+.TeamManage-delete-team-button:hover {
+  background: #8f2a3f;
+  border-color: #8f2a3f;
+}
+
+.TeamManage-delete-team-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.TeamManage-delete-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid rgba(167, 52, 76, 0.3);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(167, 52, 76, 0.08);
+}
+
+.TeamManage-delete-confirm p {
+  margin: 0;
+  font-size: 14px;
+  color: #a7344c;
+}
+
+.TeamManage-delete-confirm-input {
+  padding: 9px 12px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 14px;
+  color: var(--bento-text-primary);
+}
+
+.TeamManage-delete-confirm-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.TeamManage-delete-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .TeamManage {
+    flex-direction: column;
+  }
+
+  .TeamManage-member,
+  .TeamManage-robot,
+  .TeamManage-request {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .TeamManage-member-actions,
+  .TeamManage-robot-actions,
+  .TeamManage-request-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

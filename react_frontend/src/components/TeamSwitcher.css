@@ -1,0 +1,103 @@
+.TeamSwitcher {
+  position: relative;
+  display: inline-block;
+}
+
+.TeamSwitcher-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.TeamSwitcher-button:hover {
+  color: var(--bento-accent);
+}
+
+.TeamSwitcher-caret {
+  flex-shrink: 0;
+  color: var(--bento-text-tertiary);
+  transition: transform 0.15s ease;
+}
+
+.TeamSwitcher-button[aria-expanded='true'] .TeamSwitcher-caret {
+  transform: rotate(180deg);
+}
+
+.TeamSwitcher-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 240px;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  box-shadow: var(--bento-shadow-hover);
+  list-style: none;
+}
+
+.TeamSwitcher-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--bento-radius-sm);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--bento-text-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.TeamSwitcher-item:hover {
+  background: var(--bento-bg-subtle);
+}
+
+.TeamSwitcher-item--active {
+  background: var(--bento-accent-soft);
+}
+
+.TeamSwitcher-item-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* 상태 뱃지: 완전한 pill이 아니라 살짝 둥근 사각 태그로 통일(Home-role-badge와 동일 규칙). */
+.TeamSwitcher-role-badge {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
+.TeamSwitcher-role-badge--owner {
+  background: var(--bento-accent-soft-strong);
+  color: var(--bento-accent-dark);
+}
+
+.TeamSwitcher-role-badge--manager {
+  background: var(--bento-accent-soft);
+  color: var(--bento-accent-dark);
+}
+
+.TeamSwitcher-role-badge--member {
+  background: var(--bento-bg-subtle);
+  color: var(--bento-text-secondary);
+}

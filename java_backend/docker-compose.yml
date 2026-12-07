@@ -1,0 +1,30 @@
+# waildscope 백엔드 (Spring Boot) 컨테이너 실행
+# DB는 별도로 관리한다 → C:\ssafy\workspace\db\db.yml 의 MySQL 컨테이너 사용.
+#
+# 실행 순서:
+#   1) DB 먼저:   cd ..\db && docker compose -f db.yml up -d
+#   2) 백엔드:    docker compose up --build
+#
+# 백엔드 컨테이너는 호스트에 노출된 DB(3307)/브로커(1883)로 host.docker.internal 를 통해 접속한다.
+
+services:
+  backend:
+    build: .
+    container_name: waildscope-backend
+    # .env 의 JWT_SECRET / GOOGLE_CLIENT_ID / CORS 등을 그대로 주입
+    env_file:
+      - .env
+    # 외부 접속 주소만 컨테이너 기준으로 덮어쓴다 (env_file 보다 우선).
+    # host.docker.internal = 컨테이너에서 본 "호스트 머신".
+    # .env 의 localhost 를 그대로 두면 컨테이너 자기 자신을 가리켜 둘 다 연결이 실패한다.
+    environment:
+      DB_HOST: host.docker.internal
+      DB_PORT: 3307
+      # 서버는 발행만 한다(구독 안 함). 그래도 기동 시 브로커에 붙으므로 주소가 맞아야
+      # 제어 명령 발행이 된다. mqtt/mqtt.yml 이 호스트 1883 에 노출한다.
+      MQTT_BROKER_URL: tcp://host.docker.internal:1883
+    # Docker Desktop 은 자동 지원하지만, 리눅스 호환을 위해 명시.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "8080:8080"

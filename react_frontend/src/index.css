@@ -1,0 +1,52 @@
+/* Bento Grid / Minimal Field-Data UI 디자인 토큰(experiment/bento-ui) —
+   대시보드 계열 컴포넌트(SideNavBar, TopBar, Home, DetectionHeatmapPreview,
+   WeeklyTrendChart, TeamSwitcher)가 공통으로 참조한다. 다른 화면은 기존 하드코딩
+   색상을 그대로 쓰므로 이 토큰을 추가해도 영향이 없다. */
+:root {
+  --bento-bg-page: #f6f7f5;
+  --bento-bg-card: #ffffff;
+  --bento-bg-subtle: #f3f5f2;
+  --bento-border: #e5e8e3;
+  --bento-border-strong: #d7dbd2;
+  --bento-radius: 8px;
+  --bento-radius-sm: 6px;
+
+  --bento-text-primary: #14181a;
+  --bento-text-secondary: #5b6b60;
+  --bento-text-tertiary: #8a968c;
+
+  --bento-accent: #27ae60;
+  --bento-accent-dark: #1a7d44;
+  --bento-accent-soft: rgba(39, 174, 96, 0.1);
+  --bento-accent-soft-strong: rgba(39, 174, 96, 0.16);
+  --bento-on-accent: #ffffff;
+
+  --bento-shadow-hover: 0 8px 20px -10px rgba(20, 24, 26, 0.16),
+    0 2px 8px -4px rgba(20, 24, 26, 0.08);
+}
+
+/* 장식용 절대배치 요소가 자기 담는 상자보다 크게 삐져나오는 경우(예: Home.css의
+   "팀 없음" 화면 원형 링 장식 — 이미지 주위로 -80px씩 번지게 만든 것)가 종종 있는데,
+   그런 요소는 clip 시키면 의도한 효과가 사라진다. 대신 뷰포트에서 가로 스크롤 자체를
+   막아, 화면 밖으로 번진 장식이 실제 스크롤 가능한 여백으로 이어지지 않게 한다
+   (세로 스크롤에는 영향 없다 — overflow-x만 잠근다). body의 overflow는 브라우저가
+   viewport로 그대로 넘겨버리는 경우가 있어(overflow propagation), html에도 같이
+   걸어 어느 브라우저에서든 확실히 막는다. */
+html,
+body {
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}

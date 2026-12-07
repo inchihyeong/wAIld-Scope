@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.team.mapper.TeamMapper">
+
+    <!--
+      DTO(record) 매핑은 생성자 파라미터 "이름" 으로 붙는다
+      (application.yaml 의 arg-name-based-constructor-auto-mapping=true).
+      그래서 조회 컬럼에 카멜케이스 별칭을 반드시 준다. 별칭을 빼면 조용히 안 채워진다.
+    -->
+
+    <!-- memberCount/robotCount 는 상관 서브쿼리. 팀 수가 적어 JOIN+GROUP BY 보다 단순하다 -->
+    <select id="findSummariesByUserId" resultType="TeamSummaryResponse">
+        SELECT t.id          AS id,
+               t.name        AS name,
+               t.description AS description,
+               tm.role       AS myRole,
+               (SELECT COUNT(*) FROM team_members m
+                 WHERE m.team_id = t.id)                       AS memberCount,
+               (SELECT COUNT(*) FROM robots r
+                 WHERE r.team_id = t.id AND r.deleted_at IS NULL) AS robotCount,
+               tm.joined_at  AS joinedAt
+        FROM teams t
+        JOIN team_members tm ON tm.team_id = t.id
+        WHERE tm.user_id = #{userId}
+          AND t.deleted_at IS NULL
+        ORDER BY tm.joined_at
+    </select>
+
+    <!-- 소속이 아니면 결과가 없다. 404/403 구분은 서비스가 findById 로 판단한다 -->
+    <select id="findDetail" resultType="TeamResponse">
+        SELECT t.id          AS id,
+               t.name        AS name,
+               t.description AS description,
+               tm.role       AS myRole,
+               (SELECT COUNT(*) FROM team_members m
+                 WHERE m.team_id = t.id)                       AS memberCount,
+               (SELECT COUNT(*) FROM robots r
+                 WHERE r.team_id = t.id AND r.deleted_at IS NULL) AS robotCount,
+               t.created_at  AS createdAt
+        FROM teams t
+        JOIN team_members tm ON tm.team_id = t.id
+        WHERE t.id = #{teamId}
+          AND tm.user_id = #{userId}
+          AND t.deleted_at IS NULL
+    </select>
+
+    <select id="findById" resultType="Team">
+        SELECT *
+        FROM teams
+        WHERE id = #{teamId}
+          AND deleted_at IS NULL
+    </select>
+
+    <!-- created_at / updated_at 은 DB DEFAULT 가 채우므로 명시하지 않는다 -->
+    <insert id="insert" parameterType="Team" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO teams (name, description, created_by)
+        VALUES (#{name}, #{description}, #{createdBy})
+    </insert>
+
+    <!-- PATCH: null 인 필드는 건드리지 않는다. 둘 다 null 이면 서비스가 호출하지 않는다 -->
+    <update id="update">
+        UPDATE teams
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="description != null">description = #{description},</if>
+        </set>
+        WHERE id = #{teamId}
+          AND deleted_at IS NULL
+    </update>
+
+    <select id="findByJoinCode" resultType="Team">
+        SELECT *
+        FROM teams
+        WHERE join_code = #{joinCode}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="findJoinCode" resultType="string">
+        SELECT join_code
+        FROM teams
+        WHERE id = #{teamId}
+          AND deleted_at IS NULL
+    </select>
+
+    <select id="existsByJoinCode" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM teams WHERE join_code = #{joinCode})
+    </select>
+
+    <update id="updateJoinCode">
+        UPDATE teams
+        SET join_code = #{joinCode}
+        WHERE id = #{teamId}
+          AND deleted_at IS NULL
+    </update>
+
+    <!--
+      팀 소프트 삭제 (3.16).
+
+      ★ join_code 를 같이 비운다. UNIQUE 라 지운 팀이 붙들고 있으면 그 문자열이 영영
+        재사용되지 않는다. 조회(findByJoinCode)는 이미 삭제된 팀을 거르므로 동작 차이는 없고,
+        죽은 코드가 유니크 공간에 쌓이는 것만 막는다.
+
+      ★ deleted_at IS NULL 조건이 곧 멱등이다. 두 번 호출해도 두 번째는 0행이라
+        서비스가 "이미 지워졌다" 를 알 수 있다.
+    -->
+    <update id="softDelete">
+        UPDATE teams
+        SET deleted_at = NOW(),
+            join_code  = NULL
+        WHERE id = #{teamId}
+          AND deleted_at IS NULL
+    </update>
+
+    <!--
+      살아 있는 로봇 수. 팀 삭제를 막는 데 쓴다.
+
+      팀이 사라지면 그 로봇에 접근할 경로가 없어진다 - 로봇 권한이 팀 소속으로만 판정되기
+      때문이다. 로봇도 그 감지 이력도 아무도 못 보는 채로 남는다.
+    -->
+    <select id="countActiveRobots" resultType="int">
+        SELECT COUNT(*)
+        FROM robots
+        WHERE team_id = #{teamId}
+          AND deleted_at IS NULL
+    </select>
+</mapper>

@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="20" height="18" viewBox="0 0 20 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Container">
+<rect id="Row1-dot" y="1" width="4" height="4" rx="1" fill="#3D4A3F"/>
+<rect id="Row1-bar" x="6" y="1" width="14" height="4" rx="1" fill="#3D4A3F"/>
+<rect id="Row2-dot" y="7" width="4" height="4" rx="1" fill="#3D4A3F"/>
+<rect id="Row2-bar" x="6" y="7" width="14" height="4" rx="1" fill="#3D4A3F"/>
+<rect id="Row3-dot" y="13" width="4" height="4" rx="1" fill="#3D4A3F"/>
+<rect id="Row3-bar" x="6" y="13" width="14" height="4" rx="1" fill="#3D4A3F"/>
+</g>
+</svg>

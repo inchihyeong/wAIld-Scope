@@ -1,0 +1,108 @@
+/* Bento 스타일: 반투명+블러 대신 얇은 1px 보더의 평평한 바를 쓴다(글래스모피즘 지양). */
+.TopBar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--bento-border);
+  background: var(--bento-bg-card);
+}
+
+.TopBar--minimal {
+  height: 47px;
+  padding: 0 24px;
+}
+
+.TopBar-breadcrumb {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.65px;
+  text-transform: uppercase;
+  color: var(--bento-text-secondary);
+}
+
+.TopBar-icons {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.TopBar-icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+
+.TopBar-icon-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.TopBar--full {
+  position: relative;
+  justify-content: flex-end;
+  height: 64px;
+  padding: 0 32px 0 24px;
+}
+
+.TopBar-actions {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.TopBar-avatar-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: 50%;
+  background: var(--bento-bg-subtle);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.TopBar-avatar-button:hover {
+  border-color: var(--bento-text-tertiary);
+}
+
+.TopBar-avatar-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.TopBar-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--bento-accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.2px;
+  color: var(--bento-on-accent);
+}
+
+/* SideNavBar의 햄버거 버튼이 이 폭에서 좌상단에 고정으로 뜬다(SideNavBar.css) —
+   minimal 변형은 breadcrumb 텍스트가 왼쪽 끝에 붙어 있어 겹치므로 자리를 비워준다.
+   full 변형은 우측 정렬(justify-content: flex-end)이라 겹치지 않는다. */
+@media (max-width: 640px) {
+  .TopBar--minimal {
+    padding-left: 60px;
+  }
+}

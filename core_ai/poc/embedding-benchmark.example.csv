@@ -1,0 +1,18 @@
+# Dog rows are the only confirmed ground truth in this set: same_dog_01/02 are one
+# Welsh corgi (same orange lead, same indoor studio), different_dog_02 is a second
+# corgi, different_dog_01 is a long-haired chihuahua. That gives real positive and
+# same-species negative pairs.
+#
+# The water_deer rows are all one individual with no negative, so they cannot
+# support a threshold on their own. See embedding-benchmark.wolf.csv for the
+# same-scene same-species candidates.
+image,individual_id,species,scene_id
+DEVICE01_TRACK0001_20260728T144330_01.jpg,water_deer_A,water_deer,DEVICE01_20260728T1443
+DEVICE01_TRACK0001_20260728T144339_02.jpg,water_deer_A,water_deer,DEVICE01_20260728T1443
+DEVICE01_TRACK0001_20260728T144340_03.jpg,water_deer_A,water_deer,DEVICE01_20260728T1443
+DEVICE01_TRACK0001_20260728T144341_04.jpg,water_deer_A,water_deer,DEVICE01_20260728T1443
+DEVICE01_TRACK0001_20260728T144341_05.jpg,water_deer_A,water_deer,DEVICE01_20260728T1443
+same_dog_01.png,corgi_A,dog,studio_couch
+same_dog_02.png,corgi_A,dog,studio_couch
+different_dog_02.jpg,corgi_B,dog,garden_table
+different_dog_01.png,chihuahua_C,dog,studio_white

@@ -1,0 +1,75 @@
+# WildScope 엣지 AI — 젯슨 전원 ON 시 자동 시작.
+#
+# 유닛이 하나뿐인 이유: 젯슨에 USB 카메라가 하나뿐이고 한 프로세스만 그 장치를 열 수
+# 있다. YOLO와 AprilTag를 각각 유닛으로 띄우면 카메라를 서로 뺏으므로, combined_main.py
+# 한 프로세스가 같은 프레임으로 둘 다 돌린다.
+#
+# 설치:  sudo scripts/install-systemd.sh
+# 로그:  journalctl -u wildscope-edge -f
+
+[Unit]
+Description=WildScope 엣지 AI (YOLO 야생동물 탐지 + AprilTag 인식)
+Documentation=file:/home/ssafy/wildscope-edge/README.md
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+# 카메라 노드가 준비된 뒤에 뜨도록 순서만 잡는다. Requires/BindsTo가 아니라 After인
+# 이유: 카메라가 없어도 유닛은 떠서 재시도 루프를 돌아야 하기 때문이다.
+# 심링크 /dev/wildscope-cam은 systemd/99-wildscope-camera.rules가 만든다.
+After=dev-wildscope\x2dcam.device
+# 카메라가 안 꽂혀 있으면 컨테이너가 즉시 실패한다. 재시도를 영구히 하게 두어
+# 나중에 카메라를 꽂으면 저절로 살아나게 한다.
+# (udev 규칙이 꽂는 즉시 start를 걸어주므로 보통은 10초를 기다리지 않는다)
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=ssafy
+Group=ssafy
+WorkingDirectory=/home/ssafy/wildscope-edge
+
+# Pi 주소 — 두 파이프라인이 같은 변수를 본다(detection-event HTTP + AprilTag MQTT).
+# 유선 직결(젯슨 192.168.50.2 ↔ Pi 192.168.50.1). 코드 기본값도 같은 값이라 이 줄이 없어도
+# 되지만, 직결이 끊겨 와이파이(192.168.100.224)로 우회할 때 여기만 고치면 되게 남겨둔다.
+Environment=PI_HOST=192.168.50.1
+Environment=DEVICE_ID=JIRI-CAM-01
+# 전송 못 한 detection-event를 보존하는 스풀. 프로젝트 폴더 안에 두어 컨테이너를
+# --user로 돌려도 쓸 수 있고, 재부팅해도 남는다.
+Environment=SPOOL_DIR=/workspace/spool/detection-events
+
+# 미리보기 스트리밍 — http://<젯슨 IP>:8090/ 을 브라우저로 열면 탐지 결과가 보인다.
+# **별도 유닛으로 만들지 않는다**: 카메라를 여는 두 번째 프로세스가 생기면 이 파이프라인이
+# 카메라를 못 열고 죽는다. 그래서 카메라를 쥔 이 프로세스가 직접 MJPEG로 내보낸다.
+# 보는 사람이 없으면 인코딩도 주석 그리기도 하지 않아 추론 FPS에 영향이 없다.
+# 끄려면 STREAM_ENABLED=0. Pi의 8080과 겹치지 않게 8090을 쓴다.
+Environment=STREAM_ENABLED=1
+Environment=STREAM_PORT=8090
+# track 평균 신뢰도 하한 (오탐 필터). 근거·재현율 대가는 pipeline/config.py 주석 참조.
+# 원거리·저조도 관측을 놓치기 시작하면 낮춘다.
+Environment=MIN_TRACK_AVG_CONF=0.65
+
+# --device /dev/wildscope-cam:/dev/video0 — 호스트의 심링크(udev가 만든다)를 컨테이너
+# 안에서는 항상 /dev/video0으로 보이게 한다. 코드가 카메라를 인덱스 0으로 열기 때문에
+# 컨테이너 안 경로는 video0으로 고정돼야 하고, 호스트 쪽 노드 번호는 재연결로 바뀔 수
+# 있으니 심링크로 흡수한다.
+ExecStartPre=-/usr/bin/docker rm -f wildscope-edge
+ExecStart=/usr/bin/docker run --rm --name wildscope-edge \
+    --runtime nvidia \
+    --network host \
+    --user 1000:1000 --group-add 44 \
+    --device /dev/wildscope-cam:/dev/video0 \
+    -e YOLO_CONFIG_DIR=/tmp -e HOME=/tmp \
+    -e PI_HOST=${PI_HOST} -e DEVICE_ID=${DEVICE_ID} -e SPOOL_DIR=${SPOOL_DIR} \
+    -e STREAM_ENABLED=${STREAM_ENABLED} -e STREAM_PORT=${STREAM_PORT} \
+    -e MIN_TRACK_AVG_CONF=${MIN_TRACK_AVG_CONF} \
+    -v /home/ssafy/wildscope-edge:/workspace \
+    -w /workspace \
+    wildscope:latest \
+    python3 combined_main.py --relay
+ExecStop=/usr/bin/docker stop -t 15 wildscope-edge
+
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

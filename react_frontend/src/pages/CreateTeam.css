@@ -1,0 +1,230 @@
+.CreateTeam {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 64px;
+  background: var(--bento-bg-page);
+}
+
+.CreateTeam-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  max-width: 672px;
+}
+
+.CreateTeam-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.CreateTeam-brand span {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  line-height: 16px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  color: var(--bento-accent-dark);
+}
+
+.CreateTeam-card {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  overflow: hidden;
+  box-shadow: none;
+}
+
+.CreateTeam-accent {
+  height: 2px;
+  width: 100%;
+  background: var(--bento-accent);
+}
+
+.CreateTeam-body {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+  padding: 48px;
+}
+
+.CreateTeam-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.CreateTeam-header-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.CreateTeam-header-row h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  letter-spacing: -0.32px;
+  font-weight: 500;
+  color: var(--bento-text-primary);
+}
+
+.CreateTeam-header p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--bento-text-secondary);
+}
+
+.CreateTeam-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.CreateTeam-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.CreateTeam-field label {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.65px;
+  color: var(--bento-text-secondary);
+}
+
+.CreateTeam-required {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  color: #ba1a1a;
+}
+
+.CreateTeam-field-label-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.CreateTeam-optional {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.55px;
+  color: var(--bento-text-tertiary);
+}
+
+.CreateTeam-field input,
+.CreateTeam-field textarea {
+  width: 100%;
+  padding: 18px 16px;
+  border: none;
+  border-bottom: 2px solid var(--bento-border-strong);
+  background: var(--bento-bg-subtle);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--bento-text-primary);
+  box-sizing: border-box;
+}
+
+.CreateTeam-field textarea {
+  padding-top: 16px;
+  min-height: 120px;
+  resize: vertical;
+}
+
+.CreateTeam-field input::placeholder,
+.CreateTeam-field textarea::placeholder {
+  color: #6b7280;
+}
+
+.CreateTeam-field input:focus,
+.CreateTeam-field textarea:focus {
+  outline: none;
+  border-bottom-color: var(--bento-accent);
+}
+
+.CreateTeam-error {
+  margin: 0;
+  font-size: 14px;
+  color: #c0362c;
+}
+
+.CreateTeam-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+  padding-top: 25px;
+  border-top: 1px solid var(--bento-border-strong);
+}
+
+.CreateTeam-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.65px;
+  cursor: pointer;
+}
+
+.CreateTeam-button--secondary {
+  padding: 17px 25px;
+  border: 1px solid var(--bento-border-strong);
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+}
+
+.CreateTeam-button--secondary:hover {
+  border-color: var(--bento-accent-dark);
+}
+
+.CreateTeam-button--primary {
+  padding: 16px 24px;
+  border: none;
+  background: var(--bento-accent);
+  color: #fff;
+}
+
+.CreateTeam-button--primary:hover {
+  background: var(--bento-accent-dark);
+}
+
+.CreateTeam-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .CreateTeam {
+    padding: 24px;
+  }
+
+  .CreateTeam-body {
+    padding: 32px 24px;
+    gap: 32px;
+  }
+
+  .CreateTeam-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .CreateTeam-button {
+    width: 100%;
+  }
+}

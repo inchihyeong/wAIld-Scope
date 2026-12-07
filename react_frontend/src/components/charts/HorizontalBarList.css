@@ -1,0 +1,44 @@
+.HorizontalBarList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.HorizontalBarList-row {
+  display: grid;
+  grid-template-columns: 120px 1fr 56px;
+  align-items: center;
+  gap: 12px;
+}
+
+.HorizontalBarList-label {
+  font-size: 13px;
+  color: var(--bento-text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.HorizontalBarList-track {
+  height: 8px;
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-subtle);
+  overflow: hidden;
+}
+
+.HorizontalBarList-bar {
+  height: 100%;
+  background: var(--bento-accent);
+  border-radius: var(--bento-radius-sm);
+  transition: width 0.3s ease;
+}
+
+.HorizontalBarList-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  text-align: right;
+  color: var(--bento-text-primary);
+}

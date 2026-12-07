@@ -1,0 +1,222 @@
+.DeployRobotModal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(25, 28, 30, 0.5);
+}
+
+.DeployRobotModal-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100vh - 48px);
+  padding: 28px 24px 24px;
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  overflow-y: auto;
+  box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.25);
+}
+
+.DeployRobotModal-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--bento-text-secondary);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.DeployRobotModal-close:hover {
+  background: var(--bento-bg-subtle);
+}
+
+.DeployRobotModal-title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  color: var(--bento-text-primary);
+}
+
+.DeployRobotModal-desc {
+  margin: 4px 0 20px;
+  font-size: 13px;
+  color: var(--bento-text-secondary);
+  opacity: 0.7;
+}
+
+.DeployRobotModal-empty {
+  padding: 16px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-subtle);
+  text-align: center;
+  font-size: 14px;
+  color: var(--bento-text-tertiary);
+}
+
+.DeployRobotModal-empty--error {
+  border-color: rgba(167, 52, 76, 0.3);
+  background: rgba(167, 52, 76, 0.08);
+  color: #a7344c;
+}
+
+.DeployRobotModal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.DeployRobotModal-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--bento-text-secondary);
+}
+
+.DeployRobotModal-field select,
+.DeployRobotModal-field input {
+  padding: 9px 12px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 14px;
+  color: var(--bento-text-primary);
+}
+
+.DeployRobotModal-field select:disabled,
+.DeployRobotModal-field input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.DeployRobotModal-static-value {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font-size: 14px;
+  color: var(--bento-text-primary);
+}
+
+.DeployRobotModal-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(167, 52, 76, 0.3);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(167, 52, 76, 0.08);
+  color: #a7344c;
+  font-size: 13px;
+}
+
+.DeployRobotModal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.DeployRobotModal-primary-button,
+.DeployRobotModal-secondary-button {
+  padding: 9px 17px;
+  border-radius: var(--bento-radius-sm);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.DeployRobotModal-primary-button {
+  border: 1px solid var(--bento-accent);
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+}
+
+.DeployRobotModal-primary-button:hover {
+  background: var(--bento-accent-dark);
+  border-color: var(--bento-accent-dark);
+}
+
+.DeployRobotModal-primary-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.DeployRobotModal-secondary-button {
+  border: 1px solid var(--bento-border-strong);
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+}
+
+.DeployRobotModal-secondary-button:hover {
+  border-color: var(--bento-accent-dark);
+}
+
+.DeployRobotModal-success {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.DeployRobotModal-success-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--bento-accent);
+}
+
+.DeployRobotModal-success-name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--bento-text-primary);
+}
+
+.DeployRobotModal-success-uid {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 20px;
+  padding: 10px 12px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+}
+
+.DeployRobotModal-success-uid span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--bento-text-secondary);
+}
+
+.DeployRobotModal-success-uid button {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-size: 12px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+}
+
+.DeployRobotModal-success-uid button:hover {
+  border-color: var(--bento-accent-dark);
+}

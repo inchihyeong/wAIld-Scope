@@ -1,0 +1,4 @@
+name|exit_code|outlog|teglog
+c-fp32-640-original|0|benchmark/results/run_c-fp32-640-original.log|benchmark/results/tegrastats_c-fp32-640-original.log
+c-fp16-640|0|benchmark/results/run_c-fp16-640.log|benchmark/results/tegrastats_c-fp16-640.log
+e-fp16-1280|0|benchmark/results/run_e-fp16-1280.log|benchmark/results/tegrastats_e-fp16-1280.log

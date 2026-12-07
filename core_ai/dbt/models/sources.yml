@@ -1,0 +1,30 @@
+version: 2
+
+sources:
+  - name: core_ai
+    database: core_ai
+    schema: core_ai
+    tables:
+      - name: bronze_observation_events
+        description: Immutable raw observation events received by FastAPI.
+      - name: bronze_robot_telemetry_events
+        description: Immutable high-frequency robot sensor samples received by FastAPI.
+      - name: bronze_robot_operation_events
+        description: Immutable robot mission, command, charging, fault, and safety events.
+      - name: silver_analysis_results
+        description: Append-only analysis outcomes emitted after operational commit. analysis_run_id is the replay key.
+      - name: reid_shadow_scores
+        description: >
+          Top-K gallery similarity recorded for every observation regardless of the
+          species identity mode. Exists so a merge threshold can be calibrated from
+          real traffic before any automatic merge is switched on.
+      - name: reid_embeddings
+        description: >
+          Per-frame identity vectors. Maps an animal_id to the encounters that
+          contributed evidence for it.
+      - name: core_ai_observation_encounters
+        description: >
+          Append-only mapping of each observation event to the encounter it belongs to.
+          An edge tracker splits one animal into several tracks, so the encounter, not
+          the track, is the unit that corresponds to one animal visiting one camera.
+          Latest row per event is selected with argMax(assigned_at).

@@ -1,0 +1,330 @@
+.RobotVideoPlayer {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: #000;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.RobotVideoPlayer:fullscreen,
+.RobotVideoPlayer.RobotVideoPlayer--fullscreen {
+  aspect-ratio: auto;
+  border: none;
+  border-radius: 0;
+}
+
+.RobotVideoPlayer-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+.RobotVideoPlayer-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bento-text-primary);
+}
+
+.RobotVideoPlayer-placeholder p {
+  margin: 0;
+  max-width: 320px;
+  font-size: 14px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.RobotVideoPlayer-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.RobotVideoPlayer-start-button {
+  padding: 10px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--bento-on-accent);
+  cursor: pointer;
+}
+
+.RobotVideoPlayer-start-button:hover {
+  background: var(--bento-accent-dark);
+}
+
+.RobotVideoPlayer-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+}
+
+.RobotVideoPlayer-badges {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.RobotVideoPlayer-live-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 2px;
+  background: #ba1a1a;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.6px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.RobotVideoPlayer-live-badge--idle,
+.RobotVideoPlayer-live-badge--waiting,
+.RobotVideoPlayer-live-badge--connecting {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.RobotVideoPlayer-live-badge--error {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ff9c9c;
+}
+
+.RobotVideoPlayer-live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.RobotVideoPlayer-live-badge--waiting .RobotVideoPlayer-live-dot,
+.RobotVideoPlayer-live-badge--connecting .RobotVideoPlayer-live-dot {
+  animation: RobotVideoPlayer-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes RobotVideoPlayer-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.RobotVideoPlayer-auto-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 2px;
+  background: #1a7a3c;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.6px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.RobotVideoPlayer-name {
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.55);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  letter-spacing: 0.65px;
+  color: #fff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.RobotVideoPlayer-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.RobotVideoPlayer-viewers {
+  padding: 4px 8px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.55);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.8);
+  white-space: nowrap;
+}
+
+.RobotVideoPlayer-fullscreen-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+}
+
+.RobotVideoPlayer-fullscreen-button:hover {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.RobotVideoPlayer-control-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.55);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.RobotVideoPlayer-control-button:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.RobotVideoPlayer-control-button--active {
+  border-color: var(--bento-accent);
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+}
+
+.RobotVideoPlayer-control-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.RobotVideoPlayer-auto-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.55);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.RobotVideoPlayer-auto-button:hover:not(:disabled) {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.RobotVideoPlayer-auto-button--active {
+  border-color: #1a7a3c;
+  background: #1a7a3c;
+  color: #fff;
+}
+
+.RobotVideoPlayer-auto-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.RobotVideoPlayer-dpad {
+  position: absolute;
+  right: 24px;
+  bottom: 56px;
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(2, 44px);
+  gap: 6px;
+}
+
+/* <button>이라 브라우저 기본 여백·테두리를 지우고, 터치로 누르고 있는 동안 스크롤/확대
+   제스처나 길게 눌렀을 때 뜨는 텍스트 선택·콜아웃 메뉴가 끼어들지 않게 막는다 —
+   안 막으면 방향 버튼을 누르는 손가락이 화면을 스크롤시키는 제스처로 오인될 수 있다. */
+.RobotVideoPlayer-dpad-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: var(--bento-radius-sm);
+  background: rgba(0, 0, 0, 0.55);
+  font: inherit;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: background 0.1s, color 0.1s;
+}
+
+.RobotVideoPlayer-dpad-key--pressed {
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+}
+
+.RobotVideoPlayer-dpad-key--up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.RobotVideoPlayer-dpad-key--left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.RobotVideoPlayer-dpad-key--down {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.RobotVideoPlayer-dpad-key--right {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.RobotVideoPlayer-spectator-note {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 8px 16px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0));
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7);
+  text-align: center;
+}

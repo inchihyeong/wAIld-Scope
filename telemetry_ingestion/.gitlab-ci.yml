@@ -1,0 +1,389 @@
+# telemetry_ingestion/.gitlab-ci.yml
+#
+# 루트 .gitlab-ci.yml에서 아래처럼 include한다.
+#
+# include:
+#   - local: core_ai/.gitlab-ci.yml
+#   - local: telemetry_ingestion/.gitlab-ci.yml
+
+variables:
+  # 실제 AWS 리소스 이름과 다르면 이 값만 수정한다.
+  TELEMETRY_INGESTION_ECR_REPOSITORY: "telemetry-ingestion"
+  TELEMETRY_INGESTION_ECS_CLUSTER: "waild-scope-cluster"
+  TELEMETRY_INGESTION_ECS_SERVICE: "telemetry-ingestion-service"
+  TELEMETRY_INGESTION_CONTAINER_NAME: "telemetry-ingestion"
+
+  # 현재 ECS EC2 인스턴스가 x86_64이므로 amd64 사용
+  TELEMETRY_INGESTION_PLATFORM: "linux/amd64"
+
+  TELEMETRY_INGESTION_GOMODCACHE: "$CI_PROJECT_DIR/.go/telemetry-ingestion/pkg/mod"
+  TELEMETRY_INGESTION_GOCACHE: "$CI_PROJECT_DIR/.go/telemetry-ingestion/build-cache"
+
+
+# =========================================================
+# Telemetry Ingestion Test
+# - MR: 변경 검증
+# - 기본 브랜치 push/merge: 배포 전 재검증
+# =========================================================
+telemetry_ingestion_test:
+  stage: test
+  image: golang:1.23-bookworm
+
+  variables:
+    GOMODCACHE: "$TELEMETRY_INGESTION_GOMODCACHE"
+    GOCACHE: "$TELEMETRY_INGESTION_GOCACHE"
+
+  cache:
+    key:
+      prefix: "telemetry-ingestion-go"
+      files:
+        - telemetry_ingestion/go.mod
+    paths:
+      - .go/telemetry-ingestion/pkg/mod/
+      - .go/telemetry-ingestion/build-cache/
+    policy: pull-push
+
+  script:
+    - cd "$CI_PROJECT_DIR/telemetry_ingestion"
+    - go version
+    - go mod download
+    - go test -race ./...
+    - go vet ./...
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - telemetry_ingestion/**/*
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - telemetry_ingestion/**/*
+
+
+# =========================================================
+# Telemetry Ingestion Build and ECR Push
+# - commit SHA 태그만 푸시한다.
+# - ECR 태그 불변성이 활성화되어 있어도 동작한다.
+# - ECS에는 변경 가능한 태그가 아니라 digest URI를 전달한다.
+# =========================================================
+telemetry_ingestion_build_push:
+  stage: build
+  image: docker:27.5.1-cli
+
+  services:
+    - name: docker:27.5.1-dind
+      alias: docker
+
+  needs:
+    - job: telemetry_ingestion_test
+
+  before_script:
+    - apk add --no-cache aws-cli jq
+    - apk add --no-cache --upgrade expat
+
+    - aws --version
+    - docker version
+    - docker buildx version
+
+    - export AWS_ACCOUNT_ID="$(aws sts get-caller-identity --query Account --output text)"
+    - test -n "$AWS_ACCOUNT_ID"
+    - test "$AWS_ACCOUNT_ID" != "None"
+
+    - export ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
+    - export IMAGE_TAG_URI="${ECR_REGISTRY}/${TELEMETRY_INGESTION_ECR_REPOSITORY}:${CI_COMMIT_SHA}"
+
+    - >
+      aws ecr get-login-password
+      --region "$AWS_DEFAULT_REGION"
+      |
+      docker login
+      --username AWS
+      --password-stdin "$ECR_REGISTRY"
+
+    - >
+      docker buildx create
+      --name telemetry-ingestion-builder
+      --driver docker-container
+      --use
+
+    - docker buildx inspect --bootstrap
+
+  script:
+    - |
+      docker buildx build \
+        --platform "$TELEMETRY_INGESTION_PLATFORM" \
+        --file telemetry_ingestion/Dockerfile \
+        --tag "$IMAGE_TAG_URI" \
+        --label "org.opencontainers.image.revision=${CI_COMMIT_SHA}" \
+        --label "org.opencontainers.image.source=${CI_PROJECT_URL}" \
+        --metadata-file telemetry-ingestion-build-metadata.json \
+        --provenance=false \
+        --pull \
+        --push \
+        telemetry_ingestion
+
+    - |
+      IMAGE_DIGEST="$(
+        jq -r '."containerimage.digest"' \
+          telemetry-ingestion-build-metadata.json
+      )"
+
+      test -n "$IMAGE_DIGEST"
+      test "$IMAGE_DIGEST" != "null"
+
+      AWS_ACCOUNT_ID="$(
+        aws sts get-caller-identity \
+          --query Account \
+          --output text
+      )"
+
+      ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_DEFAULT_REGION}.amazonaws.com"
+      TELEMETRY_INGESTION_IMAGE_URI="${ECR_REGISTRY}/${TELEMETRY_INGESTION_ECR_REPOSITORY}@${IMAGE_DIGEST}"
+
+      echo "Built image tag: ${IMAGE_TAG_URI}"
+      echo "Built image digest: ${TELEMETRY_INGESTION_IMAGE_URI}"
+
+      printf 'TELEMETRY_INGESTION_IMAGE_URI=%s\n' \
+        "$TELEMETRY_INGESTION_IMAGE_URI" \
+        > telemetry-ingestion-build.env
+
+      printf 'TELEMETRY_INGESTION_IMAGE_TAG_URI=%s\n' \
+        "$IMAGE_TAG_URI" \
+        >> telemetry-ingestion-build.env
+
+      printf 'TELEMETRY_INGESTION_IMAGE_DIGEST=%s\n' \
+        "$IMAGE_DIGEST" \
+        >> telemetry-ingestion-build.env
+
+  after_script:
+    - docker buildx rm telemetry-ingestion-builder || true
+
+  artifacts:
+    reports:
+      dotenv: telemetry-ingestion-build.env
+    paths:
+      - telemetry-ingestion-build-metadata.json
+    expire_in: 1 day
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - telemetry_ingestion/**/*
+
+
+# =========================================================
+# Telemetry Ingestion ECS Deploy
+# - 현재 서비스의 태스크 정의를 복사한다.
+# - telemetry-ingestion 컨테이너 이미지만 새 digest로 교체한다.
+# - 실패 시 직전 태스크 정의로 자동 복구한다.
+# =========================================================
+telemetry_ingestion_deploy:
+  stage: deploy
+  image: alpine:3.21
+
+  interruptible: false
+  resource_group: production-telemetry-ingestion
+  timeout: 25m
+
+  needs:
+    - job: telemetry_ingestion_build_push
+      artifacts: true
+
+  before_script:
+    - apk add --no-cache aws-cli jq
+
+  script:
+    - test -n "$TELEMETRY_INGESTION_IMAGE_URI"
+
+    # 현재 서비스와 태스크 정의 확인
+    - |
+      SERVICE_COUNT="$(
+        aws ecs describe-services \
+          --cluster "$TELEMETRY_INGESTION_ECS_CLUSTER" \
+          --services "$TELEMETRY_INGESTION_ECS_SERVICE" \
+          --query 'length(services)' \
+          --output text
+      )"
+
+      test "$SERVICE_COUNT" = "1"
+
+      SERVICE_STATUS="$(
+        aws ecs describe-services \
+          --cluster "$TELEMETRY_INGESTION_ECS_CLUSTER" \
+          --services "$TELEMETRY_INGESTION_ECS_SERVICE" \
+          --query 'services[0].status' \
+          --output text
+      )"
+
+      test "$SERVICE_STATUS" = "ACTIVE"
+
+      CURRENT_TASK_DEFINITION_ARN="$(
+        aws ecs describe-services \
+          --cluster "$TELEMETRY_INGESTION_ECS_CLUSTER" \
+          --services "$TELEMETRY_INGESTION_ECS_SERVICE" \
+          --query 'services[0].taskDefinition' \
+          --output text
+      )"
+
+      test -n "$CURRENT_TASK_DEFINITION_ARN"
+      test "$CURRENT_TASK_DEFINITION_ARN" != "None"
+
+      echo "Current task definition: ${CURRENT_TASK_DEFINITION_ARN}"
+      printf '%s' "$CURRENT_TASK_DEFINITION_ARN" \
+        > telemetry-ingestion-previous-task-definition-arn.txt
+
+      aws ecs describe-task-definition \
+        --task-definition "$CURRENT_TASK_DEFINITION_ARN" \
+        --query taskDefinition \
+        --output json \
+        > telemetry-ingestion-task-definition.json
+
+    # 대상 컨테이너 이름 검증
+    - |
+      if ! jq -e \
+        --arg CONTAINER_NAME "$TELEMETRY_INGESTION_CONTAINER_NAME" \
+        '.containerDefinitions[]
+         | select(.name == $CONTAINER_NAME)' \
+        telemetry-ingestion-task-definition.json \
+        > /dev/null; then
+
+        echo "Container '${TELEMETRY_INGESTION_CONTAINER_NAME}' was not found."
+        echo "Containers in current task definition:"
+        jq -r \
+          '.containerDefinitions[].name' \
+          telemetry-ingestion-task-definition.json
+        exit 1
+      fi
+
+    # 대상 컨테이너 이미지만 교체
+    - |
+      jq \
+        --arg IMAGE "$TELEMETRY_INGESTION_IMAGE_URI" \
+        --arg CONTAINER_NAME "$TELEMETRY_INGESTION_CONTAINER_NAME" \
+        '
+        .containerDefinitions |= map(
+          if .name == $CONTAINER_NAME
+          then .image = $IMAGE
+          else .
+          end
+        )
+        | del(
+            .taskDefinitionArn,
+            .revision,
+            .status,
+            .requiresAttributes,
+            .compatibilities,
+            .registeredAt,
+            .registeredBy,
+            .deregisteredAt
+          )
+        ' \
+        telemetry-ingestion-task-definition.json \
+        > new-telemetry-ingestion-task-definition.json
+
+    # 새 태스크 정의 등록
+    - |
+      NEW_TASK_DEFINITION_ARN="$(
+        aws ecs register-task-definition \
+          --cli-input-json \
+            file://new-telemetry-ingestion-task-definition.json \
+          --query 'taskDefinition.taskDefinitionArn' \
+          --output text
+      )"
+
+      test -n "$NEW_TASK_DEFINITION_ARN"
+      test "$NEW_TASK_DEFINITION_ARN" != "None"
+
+      echo "Registered task definition: ${NEW_TASK_DEFINITION_ARN}"
+      printf '%s' "$NEW_TASK_DEFINITION_ARN" \
+        > telemetry-ingestion-new-task-definition-arn.txt
+
+    # ECS 서비스 배포
+    - |
+      NEW_TASK_DEFINITION_ARN="$(
+        cat telemetry-ingestion-new-task-definition-arn.txt
+      )"
+
+      aws ecs update-service \
+        --cluster "$TELEMETRY_INGESTION_ECS_CLUSTER" \
+        --service "$TELEMETRY_INGESTION_ECS_SERVICE" \
+        --task-definition "$NEW_TASK_DEFINITION_ARN" \
+        > telemetry-ingestion-update-service.json
+
+      echo "Waiting for Telemetry Ingestion ECS deployment..."
+
+      if ! aws ecs wait services-stable \
+        --cluster "$TELEMETRY_INGESTION_ECS_CLUSTER" \
+        --services "$TELEMETRY_INGESTION_ECS_SERVICE"; then
+
+        echo "Deployment failed or timed out. Restoring previous task definition."
+
+        aws ecs describe-services \
+          --cluster "$TELEMETRY_INGESTION_ECS_CLUSTER" \
+          --services "$TELEMETRY_INGESTION_ECS_SERVICE" \
+          --query 'services[0].{
+            status:status,
+            desiredCount:desiredCount,
+            runningCount:runningCount,
+            pendingCount:pendingCount,
+            taskDefinition:taskDefinition,
+            deployments:deployments,
+            recentEvents:events[0:10]
+          }' \
+          --output json || true
+
+        PREVIOUS_TASK_DEFINITION_ARN="$(
+          cat telemetry-ingestion-previous-task-definition-arn.txt
+        )"
+
+        aws ecs update-service \
+          --cluster "$TELEMETRY_INGESTION_ECS_CLUSTER" \
+          --service "$TELEMETRY_INGESTION_ECS_SERVICE" \
+          --task-definition "$PREVIOUS_TASK_DEFINITION_ARN" \
+          --force-new-deployment \
+          > telemetry-ingestion-rollback-service.json || true
+
+        aws ecs wait services-stable \
+          --cluster "$TELEMETRY_INGESTION_ECS_CLUSTER" \
+          --services "$TELEMETRY_INGESTION_ECS_SERVICE" || true
+
+        exit 1
+      fi
+
+    # waiter가 롤백된 steady state를 성공으로 보지 않도록 검증
+    - |
+      EXPECTED_TASK_DEFINITION_ARN="$(
+        cat telemetry-ingestion-new-task-definition-arn.txt
+      )"
+
+      ACTIVE_TASK_DEFINITION_ARN="$(
+        aws ecs describe-services \
+          --cluster "$TELEMETRY_INGESTION_ECS_CLUSTER" \
+          --services "$TELEMETRY_INGESTION_ECS_SERVICE" \
+          --query 'services[0].taskDefinition' \
+          --output text
+      )"
+
+      echo "Expected task definition: ${EXPECTED_TASK_DEFINITION_ARN}"
+      echo "Active task definition: ${ACTIVE_TASK_DEFINITION_ARN}"
+
+      if [ "$ACTIVE_TASK_DEFINITION_ARN" != "$EXPECTED_TASK_DEFINITION_ARN" ]; then
+        echo "Deployment was rolled back or replaced by another deployment."
+
+        aws ecs describe-services \
+          --cluster "$TELEMETRY_INGESTION_ECS_CLUSTER" \
+          --services "$TELEMETRY_INGESTION_ECS_SERVICE" \
+          --query 'services[0].events[0:10]' \
+          --output table
+
+        exit 1
+      fi
+
+      echo "Telemetry Ingestion deployment completed successfully."
+
+  environment:
+    name: production/telemetry-ingestion
+
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      changes:
+        - telemetry_ingestion/**/*

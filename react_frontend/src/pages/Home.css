@@ -1,0 +1,679 @@
+.Home {
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+  background: var(--bento-bg-page);
+}
+
+.Home-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+/* 전체 페이지 상태(로딩/에러) — 사이드바 없이 중앙 정렬 */
+
+.Home-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 32px;
+  text-align: center;
+  color: var(--bento-text-secondary);
+}
+
+.Home-status-error {
+  max-width: 420px;
+  color: #a7344c;
+}
+
+.Home-status-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.Home-status-button {
+  padding: 9px 17px;
+  border: 1px solid var(--bento-accent);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.Home-status-button--secondary {
+  border-color: var(--bento-border-strong);
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+}
+
+/* 팀 없음 변형 */
+
+.Home-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 672px;
+  margin: 0 auto;
+  padding: 64px 24px;
+  text-align: center;
+}
+
+.Home-empty-illustration-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 320px;
+  height: 320px;
+  margin-bottom: 40px;
+}
+
+.Home-empty-illustration {
+  width: 100%;
+  height: 100%;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 8px 5px rgba(0, 0, 0, 0.08), 0 20px 13px rgba(0, 0, 0, 0.03);
+}
+
+.Home-empty-ring {
+  position: absolute;
+  border: 1px solid var(--bento-border);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.Home-empty-ring--1 {
+  inset: -32px;
+  opacity: 0.5;
+}
+
+.Home-empty-ring--2 {
+  inset: -80px;
+  opacity: 0.3;
+}
+
+.Home-empty-heading {
+  margin: 0 0 16px;
+  font-size: 40px;
+  line-height: 48px;
+  letter-spacing: -0.8px;
+  font-weight: 500;
+  color: var(--bento-text-primary);
+}
+
+.Home-empty-sub {
+  margin: 0 0 48px;
+  font-size: 18px;
+  line-height: 29px;
+  color: var(--bento-text-tertiary);
+}
+
+.Home-cta-grid {
+  display: flex;
+  gap: 24px;
+  width: 100%;
+}
+
+.Home-cta-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 1 0 0;
+  min-width: 0;
+  padding: 32px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.Home-cta-card:hover {
+  border-color: var(--bento-accent);
+  box-shadow: var(--bento-shadow-hover);
+}
+
+.Home-cta-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 24px;
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-subtle);
+}
+
+.Home-cta-card h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  color: var(--bento-text-primary);
+}
+
+.Home-cta-card p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  color: var(--bento-text-secondary);
+}
+
+.Home-cta-proceed {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 24px;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.65px;
+  color: var(--bento-accent-dark);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.Home-cta-card--secondary .Home-cta-proceed {
+  color: var(--bento-text-tertiary);
+}
+
+.Home-cta-card:hover .Home-cta-proceed,
+.Home-cta-card:focus-visible .Home-cta-proceed {
+  opacity: 1;
+}
+
+/* 대시보드 변형 */
+
+.Home-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+}
+
+/* Bento 카드: 얇은 1px 보더 + 8px 라운드로 형태를 정의하고, 무거운 그림자 대신
+   호버에만 미세한 elevation을 준다(정적 상태에서는 완전히 평평하다). */
+.Home-team-header,
+.Home-panel {
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  box-shadow: none;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.Home-team-header:hover,
+.Home-panel:hover {
+  border-color: var(--bento-border-strong);
+  box-shadow: var(--bento-shadow-hover);
+}
+
+.Home-team-header {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  padding: 22px 28px;
+}
+
+.Home-team-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+.Home-team-name {
+  margin: 0;
+  font-size: 20px;
+  line-height: 30px;
+  font-weight: 600;
+  color: var(--bento-text-primary);
+}
+
+/* 다중 팀 소속일 때는 위 h1 대신 이 드롭다운이 뜬다 — 구조·메뉴 스타일은
+   components/TeamSwitcher.css가 담당하고, 여기서는 h1과 같은 글자 크기만 얹는다. */
+.Home-team-switcher {
+  font-size: 20px;
+  line-height: 30px;
+  font-weight: 600;
+  color: var(--bento-text-primary);
+}
+
+.Home-team-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 상태 뱃지: 완전한 pill이 아니라 살짝 둥근 사각 태그 + 뚜렷한 배경 대비. */
+.Home-role-badge {
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: var(--bento-accent-soft-strong);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.55px;
+  text-transform: uppercase;
+  color: var(--bento-accent-dark);
+}
+
+.Home-team-description {
+  font-size: 15px;
+  color: var(--bento-text-secondary);
+}
+
+.Home-team-header-stats {
+  display: flex;
+  gap: 32px;
+  padding-left: 28px;
+  border-left: 1px solid var(--bento-border);
+}
+
+.Home-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.Home-stat-label {
+  font-size: 12px;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  color: var(--bento-text-tertiary);
+}
+
+.Home-stat-value {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--bento-text-primary);
+}
+
+.Home-team-manage-button {
+  flex-shrink: 0;
+  padding: 9px 17px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.Home-team-manage-button:hover {
+  border-color: var(--bento-accent);
+  color: var(--bento-accent-dark);
+}
+
+.Home-team-manage-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.Home-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+/* KPI 카드: 라벨(중간 톤·작게) 대비 숫자(가장 짙은 톤·큰 사이즈)로 데이터 위계를
+   강하게 준다. 좌측 정렬이 값의 스케일을 더 뚜렷하게 드러낸다. */
+.Home-kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 22px 24px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius);
+  background: var(--bento-bg-card);
+  box-shadow: none;
+  text-align: left;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.Home-kpi:hover {
+  border-color: var(--bento-border-strong);
+  box-shadow: var(--bento-shadow-hover);
+}
+
+.Home-kpi-label {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  color: var(--bento-text-secondary);
+}
+
+.Home-kpi-value {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--bento-text-primary);
+}
+
+.Home-kpi-sub {
+  font-size: 14px;
+  color: var(--bento-text-tertiary);
+}
+
+.Home-panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.Home-panel {
+  padding: 22px 24px;
+}
+
+/* 위쪽 2열 그리드(히트맵/주간 추이)의 오른쪽 끝과 같은 폭에 맞춘 박스로 고정한다.
+   내부 리스트 항목이 아무리 길어도 카드 밖으로 새어나가 페이지 전체가 가로 스크롤
+   되는 일이 없도록 overflow를 막는다(각 리스트 아이템 쪽에서도 축약 처리하지만,
+   이건 마지막 안전장치). */
+.Home-panel--wide {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.Home-panel-title {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--bento-text-primary);
+}
+
+/* 개요 상단 좌우 패널(지도·주간 추이)은 grid라 서로 높이가 같아진다. 짧은 쪽 내용이
+   위에 붙어버리지 않도록 세로 중앙에 놓는다 — 아래쪽 넓은 패널(로봇·피드 목록)은
+   이 규칙 밖이라 영향 없다. */
+.Home-panels .Home-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.Home-panels .Home-panel-placeholder {
+  flex: 1;
+}
+
+.Home-trend-chart-wrap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.Home-panel-placeholder,
+.Home-panel-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 240px;
+  padding: 24px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-subtle);
+  text-align: center;
+  font-size: 14px;
+  color: var(--bento-text-tertiary);
+}
+
+.Home-panel-empty {
+  min-height: 80px;
+}
+
+/* 로봇 목록 */
+
+.Home-robot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.Home-robot {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 15px 16px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.Home-robot:hover {
+  border-color: var(--bento-border-strong);
+  box-shadow: var(--bento-shadow-hover);
+}
+
+/* flex-shrink:0이면 이름이 길 때 줄어들지 않고 행 전체를 카드 밖으로 밀어내
+   페이지 가로 스크롤을 유발한다 — 축소 허용 + min-width:0 + 말줄임으로 고정폭
+   뱃지(상태·배터리)들을 항상 지키면서 이름만 줄어들게 한다. */
+.Home-robot-name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--bento-text-primary);
+}
+
+.Home-robot-status {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-subtle);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--bento-text-secondary);
+  white-space: nowrap;
+}
+
+.Home-robot-battery {
+  flex-shrink: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bento-text-primary);
+}
+
+.Home-robot-occupied {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--bento-text-tertiary);
+  white-space: nowrap;
+}
+
+/* 최근 탐지 피드 */
+
+.Home-feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.Home-feed-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--bento-border);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.Home-feed-item:hover,
+.Home-feed-item:focus-visible {
+  border-color: var(--bento-accent);
+  box-shadow: var(--bento-shadow-hover);
+}
+
+.Home-feed-thumb {
+  flex-shrink: 0;
+  width: 80px;
+  height: 80px;
+  border-radius: var(--bento-radius-sm);
+  object-fit: cover;
+  background: var(--bento-bg-subtle);
+}
+
+.Home-feed-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1 0 0;
+  min-width: 0;
+  gap: 16px;
+}
+
+.Home-feed-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.Home-feed-species {
+  font-weight: 700;
+  font-size: 18px;
+  color: var(--bento-text-primary);
+}
+
+.Home-feed-robot {
+  font-size: 14px;
+  color: var(--bento-text-secondary);
+}
+
+.Home-feed-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.Home-feed-confidence {
+  padding: 3px 10px;
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bento-accent-dark);
+}
+
+.Home-feed-time {
+  font-size: 12px;
+  color: var(--bento-text-tertiary);
+}
+
+.Home-feed-more {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--bento-text-primary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.Home-feed-more:hover {
+  border-color: var(--bento-accent);
+  color: var(--bento-accent-dark);
+}
+
+.Home-feed-more:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 960px) {
+  .Home-kpis {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .Home-panels {
+    grid-template-columns: 1fr;
+  }
+
+  .Home-cta-grid {
+    flex-direction: column;
+  }
+
+  /* flex-wrap만으로는 부족하다 — .Home-team-header-main이 flex:1 0 0 + min-width:0이라
+     wrap 판정에 쓰이는 "가상 크기"가 사실상 0이 되어 줄바꿈이 일어나지 않고, 대신 남은
+     폭이 부족한 만큼 이 요소가 계속 짓눌린다. 좁은 화면에서 글자가 한 자씩 세로로
+     쌓이는 건 그 결과다 — 아예 세로로 쌓아서 각 요소가 항상 전체 폭을 쓰게 한다. */
+  .Home-team-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .Home-team-header-stats {
+    padding-left: 0;
+    border-left: none;
+  }
+
+  .Home-team-manage-button {
+    align-self: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .Home {
+    flex-direction: column;
+  }
+
+  .Home-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .Home-feed-body {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .Home-feed-meta {
+    align-items: flex-start;
+  }
+}

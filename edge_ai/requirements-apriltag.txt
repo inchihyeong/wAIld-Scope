@@ -1,0 +1,5 @@
+# 개발용(Windows) 핀. 젯슨은 시스템 OpenCV/numpy를 쓰므로 README의 "설치 — 젯슨" 절차를 따를 것.
+pupil-apriltags==1.0.4.post11
+opencv-python==5.0.0.93
+numpy==2.5.1
+paho-mqtt==2.1.0

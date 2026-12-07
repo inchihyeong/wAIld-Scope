@@ -1,0 +1,30 @@
+# Same labels as embedding-benchmark.leopard-cat.csv, but pointing at MDV6 crops
+# produced by poc/crop_with_megadetector.py (MDV6-yolov10-c, conf 0.25, class 0,
+# BBOX_MARGIN 0.10, 224x224 letterbox) - i.e. what the edge actually sends.
+#
+# 3 of the 21 source images are missing here: 5-3, 5-4 and 5-6 produced no MDV6
+# detection above conf 0.25. All three are group E night close-ups where the cat
+# fills the frame; 5-1 and 5-5 barely passed at 0.295 and 0.433. A camera-trap
+# detector expects an animal inside a scene, and these are portraits.
+# See the crop report for the per-image confidences.
+#
+# Group E therefore drops from 6 images to 3. The other four individuals are intact.
+image,individual_id,species,scene_id
+leopard_cat/1.jpg,leopard_cat_A,leopard_cat,forest_trapcam_20220419
+leopard_cat/2.jpeg,leopard_cat_B,leopard_cat,grass_wet
+leopard_cat/2-1.jpeg,leopard_cat_B,leopard_cat,grass_wet
+leopard_cat/2-2.jpeg,leopard_cat_B,leopard_cat,grass_wet
+leopard_cat/2-3.jpeg,leopard_cat_B,leopard_cat,grass_wet
+leopard_cat/2-4.jpeg,leopard_cat_B,leopard_cat,grass_wet
+leopard_cat/3-1.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-2.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-3.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-4.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-5.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-6.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-7.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/3-8.jpg,leopard_cat_C,leopard_cat,rocky_mud
+leopard_cat/4.jpg,leopard_cat_D,leopard_cat,snow
+leopard_cat/5-1.jpg,leopard_cat_E,leopard_cat,tree_night
+leopard_cat/5-2.jpg,leopard_cat_E,leopard_cat,tree_night
+leopard_cat/5-5.jpg,leopard_cat_E,leopard_cat,tree_night

@@ -1,0 +1,172 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.0.7'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.waildscope'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(17)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	// Spring Boot Starters
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+
+	// MyBatis
+	implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.0.1'
+
+	// JWT (Access/Refresh Token 발급·검증)
+	implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
+	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'
+	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'
+
+	// Google ID Token 검증
+	implementation 'com.google.api-client:google-api-client:2.9.0'
+
+	// API 문서 (Swagger UI) — /swagger-ui.html
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.6'
+
+	// 실시간 조종: 앱 ↔ 서버 WebSocket
+	implementation 'org.springframework.boot:spring-boot-starter-websocket'
+
+	// 실시간 조종: 서버 → 로봇 MQTT 발행.
+	// spring-integration-mqtt 대신 Paho 를 직접 쓴다 — 우리가 하는 건 publish 뿐이라
+	// 채널·어댑터 인프라를 들일 이유가 없다.
+	implementation 'org.eclipse.paho:org.eclipse.paho.client.mqttv3:1.2.5'
+
+	// 감지 수신: Core AI → SQS → 서버.
+	//
+	// ★ spring-cloud-aws(@SqsListener) 는 쓸 수 없다. 3.4.0(최신, 4.x 없음)이 Boot 3 타깃이라
+	//   Boot 4 에서 기동이 터진다 — 실측 확인:
+	//     Error creating bean 'defaultSqsListenerContainerFactory'
+	//     NoSuchMethodError: PropertyMapper.alwaysApplyingWhenNonNull()
+	//   컴파일은 멀쩡히 통과하고 런타임에만 터지니 의존성만 보고 판단하지 말 것
+	//   (spring-dotenv 와 같은 함정). SDK 를 직접 쓰면 스프링 버전과 무관하다.
+	implementation platform('software.amazon.awssdk:bom:2.31.6')
+	implementation 'software.amazon.awssdk:sqs'
+
+	// AWS IoT Core 접속용. 인증서(X.509) 대신 SigV4 로 서명한 presigned wss URL 로 붙는다.
+	//
+	// ★ 서버에 개인키 파일이 아예 안 생기는 게 이 방식의 값어치다 — EC2 인스턴스 역할이
+	//   자격증명을 주므로(SQS·S3 와 같은 경로) 이미지에 키를 굽거나 만료 때 교체할 것이 없다.
+	//   인증서는 자격증명을 안전하게 못 들고 있는 장치(라파·젯슨) 쪽에서 쓴다.
+	//   sqs/s3 를 통해 전이 의존으로도 들어오지만, 직접 쓰는 모듈이라 명시한다.
+	implementation 'software.amazon.awssdk:auth'
+
+	// 감지 이미지: 버킷이 퍼블릭 차단이라 조회 때마다 presigned GET URL 을 만들어 준다.
+	//
+	// ★ presign 은 AWS 를 호출하지 않는다. 갖고 있는 키로 로컬에서 HMAC 서명만 한다
+	//   (오프라인에서도 생성된다). 그래서 "URL 을 많이 만들면 느려진다" 는 걱정은 근거가 없다.
+	//   대신 서명이 매번 달라져 브라우저 이미지 캐시가 깨지는 게 진짜 비용이라, 그건 캐시로 막는다.
+	implementation 'software.amazon.awssdk:s3'
+
+	// presigned URL 문자열을 일정 시간 고정해 두는 용도. 같은 이미지에 같은 URL 을 줘야
+	// 브라우저가 재다운로드하지 않는다. AWS 호출을 아끼려는 캐시가 아니다.
+	implementation 'com.github.ben-manes.caffeine:caffeine'
+
+	// 실시간 주행: 프론트 ↔ 라파가 LiveKit Cloud 를 통해 직접 붙는다.
+	// 서버는 명령 경로에 없고 입장 토큰만 발급한다.
+	//
+	// ★ 토큰 발급만 쓰는 게 아니다. 조종권을 회수할 때 RoomServiceClient 로
+	//   이미 입장한 참가자의 canPublishData 를 실시간으로 내려야 한다 —
+	//   발급된 토큰은 불변이라 TTL 이 끝날 때까지 스스로 사라지지 않는다.
+	implementation 'io.livekit:livekit-server:0.14.0'
+
+	// .env 로드는 DotenvEnvironmentPostProcessor 가 직접 한다.
+	// me.paulschwarz:spring-dotenv 는 Spring Boot 4 에서 동작하지 않아 걷어냈다
+	// (.env 가 조용히 무시되어 application.yaml 기본값으로 떨어진다).
+
+	// DB
+	runtimeOnly 'com.mysql:mysql-connector-j'
+
+	// Lombok
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+
+	// Dev
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+
+    // actuator 개방
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+
+	// Test
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+	testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:4.0.1'
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+
+	// DB(또는 브로커)가 있어야만 도는 테스트는 기본 test 에서 뺀다.
+	// CI 컨테이너에는 MySQL 이 없어 커넥션 단계에서 터진다.
+	//
+	// ★ 패턴이 *MapperIT 가 아니라 *IT 다 (2026-08-04 확대). 매퍼가 아닌 통합 테스트
+	//   (GoldSnapshotServiceIT 처럼 서비스 단위)를 만들 때 이름을 억지로 MapperIT 로
+	//   짓게 되고, 안 그러면 CI 에서 조용히 터진다. 접미사 하나로 통일한다.
+	exclude '**/*IT.class'
+
+	// ★ JWT_SECRET 이 비어 있으면 JwtProvider 가 기동을 막는다(의도된 안전장치).
+	//   .env 는 .gitignore 대상이라 CI 컨테이너에 가지 않으므로 @SpringBootTest 가
+	//   컨텍스트조차 못 띄우고 contextLoads() 가 실패했다.
+	//   에러에 JwtProvider 가 찍혀서 "JWT 테스트 실패" 로 보이지만 실제로는
+	//   컨텍스트 로딩 실패이고 DB 와는 무관하다.
+	//
+	//   여기서 주는 값은 테스트 전용 더미다. 실행 파일에는 들어가지 않고,
+	//   실제 환경변수가 있으면 그쪽이 이긴다(로컬은 .env 값을 그대로 쓴다).
+	//   운영 시크릿을 CI 변수에 넣지 않으려고 이 방식을 택했다 —
+	//   컨텍스트를 띄우는 데 필요할 뿐, 서명 값이 무엇인지는 아무 테스트도 보지 않는다.
+	environment 'JWT_SECRET', System.getenv('JWT_SECRET')
+			?: 'test-only-jwt-secret-not-used-anywhere-else-32b'
+}
+
+// =====================================================================
+//  integrationTest — DB 가 필요한 테스트만 따로 돌린다.
+//
+//  ★ 왜 나눴나: 위 test 태스크가 *IT 를 exclude 하는 바람에
+//    평소에는 아예 안 돌고, 스키마를 건드릴 때만 사람이 기억해서 손으로
+//    exclude 를 풀어야 했다. 실제로 한 번 놓쳤다 — robots.status 를 지우고도
+//    "BUILD SUCCESSFUL" 이 떠서 통과한 줄 알았는데 그 쿼리는 실행조차 안 됐다.
+//
+//  단위 테스트는 매퍼를 목으로 세우므로 SQL 오타·없는 컬럼을 못 잡는다.
+//  스키마나 매퍼 XML 을 고쳤으면 반드시 이걸 돌릴 것:
+//
+//      docker compose -f C:\ssafy\workspace\db\db.yml up -d
+//      ./gradlew integrationTest
+//
+//  check 에 걸지 않는다. CI 컨테이너에는 MySQL 이 없어서 build 가 통째로 깨진다.
+// =====================================================================
+tasks.register('integrationTest', Test) {
+	description = 'DB(브로커)가 떠 있어야 도는 통합 테스트 (*IT)'
+	group = 'verification'
+
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform()
+	include '**/*IT.class'
+
+	environment 'JWT_SECRET', System.getenv('JWT_SECRET')
+			?: 'test-only-jwt-secret-not-used-anywhere-else-32b'
+
+	// 결과가 test 태스크 것을 덮어쓰면 "무엇이 돌았나" 를 못 가린다.
+	reports.html.outputLocation = layout.buildDirectory.dir('reports/tests/integrationTest')
+	reports.junitXml.outputLocation = layout.buildDirectory.dir('test-results/integrationTest')
+
+	// 입력이 안 바뀌면 Gradle 이 건너뛴다. DB 상태는 Gradle 이 모르므로 항상 돌린다.
+	outputs.upToDateWhen { false }
+}

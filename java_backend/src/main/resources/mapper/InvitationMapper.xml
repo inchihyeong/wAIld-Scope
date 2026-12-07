@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.team.mapper.InvitationMapper">
+
+    <!--
+      NOW() 는 UTC 다 (db.yml 의 default-time-zone 설정, TODO.md A-8).
+      만료 판정을 애플리케이션이 아니라 DB 에서 하므로 서버 시계와 어긋날 일이 없다.
+      (XML 주석 안에는 하이픈 두 개를 쓸 수 없어 옵션명을 그대로 못 적는다)
+    -->
+    <select id="findPendingByEmail" resultType="MyInvitationResponse">
+        SELECT i.id         AS id,
+               i.team_id    AS teamId,
+               t.name       AS teamName,
+               u.name       AS inviterName,
+               i.role       AS role,
+               i.created_at AS createdAt,
+               i.expires_at AS expiresAt
+        FROM team_invitations i
+        JOIN teams t ON t.id = i.team_id
+        JOIN users u ON u.id = i.invited_by
+        WHERE i.email = #{email}
+          AND i.status = 'PENDING'
+          AND i.expires_at > NOW()
+          AND t.deleted_at IS NULL
+        ORDER BY i.created_at DESC
+    </select>
+
+    <select id="findPendingByTeamId" resultType="TeamInvitationResponse">
+        SELECT i.id         AS id,
+               i.email      AS email,
+               i.role       AS role,
+               u.name       AS inviterName,
+               i.created_at AS createdAt,
+               i.expires_at AS expiresAt
+        FROM team_invitations i
+        JOIN users u ON u.id = i.invited_by
+        WHERE i.team_id = #{teamId}
+          AND i.status = 'PENDING'
+          AND i.expires_at > NOW()
+        ORDER BY i.created_at DESC
+    </select>
+
+    <select id="findById" resultType="Invitation">
+        SELECT *
+        FROM team_invitations
+        WHERE id = #{id}
+    </select>
+
+    <select id="existsPending" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM team_invitations
+            WHERE team_id = #{teamId}
+              AND email = #{email}
+              AND status = 'PENDING'
+              AND expires_at > NOW()
+        )
+    </select>
+
+    <!-- pending_email 은 generated column 이므로 넣지 않는다 (넣으면 에러) -->
+    <insert id="insert" parameterType="Invitation" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO team_invitations (team_id, email, role, invited_by, status, token, expires_at)
+        VALUES (#{teamId}, #{email}, #{role}, #{invitedBy}, #{status}, #{token}, #{expiresAt})
+    </insert>
+
+    <!-- 행은 지우지 않고 상태만 바꾼다(이력 보존). PENDING 일 때만 바뀌게 해 이중 응답을 막는다 -->
+    <update id="updateStatus">
+        UPDATE team_invitations
+        SET status       = #{status},
+            responded_at = #{respondedAt}
+        WHERE id = #{id}
+          AND status = 'PENDING'
+    </update>
+</mapper>

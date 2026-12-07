@@ -1,0 +1,23 @@
+name: core_ai_analytics
+version: "0.1.0"
+config-version: 2
+
+profile: core_ai_analytics
+
+model-paths: ["models"]
+test-paths: ["tests"]
+
+vars:
+  # Timestamps stay UTC everywhere; only the daily Gold grain converts to this
+  # zone, so "one day" matches the Korean operations dashboards.
+  reporting_timezone: "Asia/Seoul"
+  # Below this many labelled pairs a day's separation numbers are noise, so the
+  # readiness verdict reports INSUFFICIENT_DATA instead of a misleading margin.
+  reid_separation_min_pairs: 20
+
+models:
+  core_ai_analytics:
+    silver:
+      +materialized: view
+    gold:
+      +materialized: table

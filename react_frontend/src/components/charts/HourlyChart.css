@@ -1,0 +1,109 @@
+.HourlyChart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.HourlyChart-plot {
+  display: flex;
+  gap: 8px;
+}
+
+.HourlyChart-yaxis {
+  position: relative;
+  width: 24px;
+  height: 140px;
+  flex-shrink: 0;
+}
+
+.HourlyChart-yaxis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--bento-text-tertiary);
+  white-space: nowrap;
+}
+
+.HourlyChart-main {
+  flex: 1 0 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.HourlyChart-bars {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 140px;
+}
+
+.HourlyChart-gridlines {
+  position: absolute;
+  inset: 0;
+}
+
+.HourlyChart-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--bento-border);
+}
+
+.HourlyChart-gridline--base {
+  border-top: 1px solid var(--bento-border-strong);
+}
+
+.HourlyChart-col {
+  position: relative;
+  flex: 1 0 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.HourlyChart-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.HourlyChart-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  border-radius: 1px 1px 0 0;
+  /* StackedBar·RadialGauge·HorizontalBarList와 통일 — 필터·기간이 바뀌어 높이가
+     달라질 때 뚝 끊기지 않고 부드럽게 움직인다. */
+  transition: height 0.3s ease;
+}
+
+.HourlyChart-bar--compare {
+  background: var(--bento-bg-subtle);
+}
+
+.HourlyChart-bar--main {
+  left: 20%;
+  right: 20%;
+  background: var(--bento-accent-dark);
+}
+
+.HourlyChart-axis {
+  display: flex;
+  gap: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--bento-text-tertiary);
+}
+
+.HourlyChart-axis span {
+  flex: 1 0 0;
+  min-width: 0;
+  text-align: center;
+}

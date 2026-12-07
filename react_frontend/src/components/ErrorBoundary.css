@@ -1,0 +1,23 @@
+.ErrorBoundary-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 32px;
+  text-align: center;
+  color: var(--bento-text-secondary, #5b6b60);
+}
+
+.ErrorBoundary-retry {
+  padding: 9px 17px;
+  border: 1px solid var(--bento-accent, #27ae60);
+  border-radius: var(--bento-radius-sm, 6px);
+  background: var(--bento-accent, #27ae60);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  font-size: 16px;
+  cursor: pointer;
+}

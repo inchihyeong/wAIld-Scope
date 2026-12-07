@@ -1,0 +1,233 @@
+.DailyReport {
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+  background: var(--bento-bg-page);
+}
+
+.DailyReport-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 0;
+  min-width: 0;
+}
+
+.DailyReport-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100vh;
+  padding: 32px;
+  text-align: center;
+  color: var(--bento-text-secondary);
+}
+
+.DailyReport-status-error {
+  max-width: 420px;
+  color: #a7344c;
+}
+
+.DailyReport-status-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.DailyReport-status-button {
+  padding: 9px 17px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.DailyReport-status-button--secondary {
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+}
+
+.DailyReport-status-inline {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--bento-text-tertiary);
+}
+
+.DailyReport-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 900px;
+  padding: 24px;
+}
+
+.DailyReport-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.DailyReport-header-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.DailyReport-header-title h1 {
+  margin: 0;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 700;
+  font-size: 24px;
+  color: var(--bento-accent-dark);
+}
+
+.DailyReport-team-name,
+.DailyReport-team-switcher {
+  padding-left: 16px;
+  border-left: 1px solid var(--bento-border-strong);
+  font-size: 14px;
+  color: var(--bento-text-secondary);
+}
+
+.DailyReport-date-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.DailyReport-date-nav button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: 2px;
+  background: var(--bento-bg-card);
+  color: var(--bento-text-primary);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.DailyReport-date-nav button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.DailyReport-date-nav input[type='date'] {
+  padding: 7px 10px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: 2px;
+  background: var(--bento-bg-subtle);
+  font: inherit;
+  font-size: 14px;
+  color: var(--bento-text-primary);
+}
+
+.DailyReport-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 64px 24px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: 2px;
+  background: var(--bento-bg-card);
+  text-align: center;
+}
+
+.DailyReport-empty h2 {
+  margin: 0;
+  font-size: 18px;
+  color: var(--bento-text-primary);
+}
+
+.DailyReport-empty p {
+  max-width: 480px;
+  margin: 0;
+  color: var(--bento-text-tertiary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.DailyReport-retry {
+  margin-top: 8px;
+  padding: 9px 17px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-accent);
+  color: var(--bento-on-accent);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.DailyReport-highlights {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.DailyReport-highlight-card {
+  display: flex;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+}
+
+.DailyReport-highlight-icon {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.DailyReport-highlight-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.DailyReport-highlight-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bento-accent-dark);
+}
+
+.DailyReport-highlight-body p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--bento-text-primary);
+}
+
+.DailyReport-article {
+  padding: 28px 32px;
+  border: 1px solid var(--bento-border-strong);
+  border-radius: var(--bento-radius-sm);
+  background: var(--bento-bg-card);
+}
+
+@media (max-width: 640px) {
+  .DailyReport-content {
+    padding: 16px;
+  }
+
+  .DailyReport-article {
+    padding: 20px;
+  }
+
+  .DailyReport-header {
+    align-items: flex-start;
+  }
+
+  .DailyReport-team-name,
+  .DailyReport-team-switcher {
+    padding-left: 0;
+    border-left: none;
+  }
+}

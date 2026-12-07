@@ -1,0 +1,143 @@
+.core-ai-common-rules:
+  rules:
+    - changes:
+        - core_ai/**/*
+
+.core-ai-docker:
+  image: docker:27-cli
+  services:
+    - name: docker:27-dind
+      alias: docker
+  variables:
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_TLS_CERTDIR: ""
+
+# Python 문법, 린트, 단위 테스트
+core-ai-test:
+  stage: test
+  image: python:3.11-slim
+
+  variables:
+    PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+  cache:
+    key: "core-ai-pip-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .cache/pip/
+
+  before_script:
+    - cd core_ai
+    - python -m pip install --upgrade pip
+    - python -m pip install -e ".[dev]"
+
+  script:
+    - python -m ruff check app tests gpu_service/app
+    - python -m pytest -q
+
+  extends:
+    - .core-ai-common-rules
+
+
+# docker-compose.yml과 include된 Airflow Compose 문법 검사
+core-ai-compose-validate:
+  stage: test
+  image: docker:27-cli
+
+  before_script:
+    - cd core_ai
+    - cp .env.example .env
+    - cp airflow/.env.example airflow/.env
+
+  script:
+    - docker compose config --quiet
+
+  extends:
+    - .core-ai-common-rules
+
+
+# 일반 Core AI 컨테이너가 실제로 빌드되는지 확인
+core-ai-image-build:
+  stage: build
+  extends:
+    - .core-ai-docker
+
+  needs:
+    - core-ai-test
+    - core-ai-compose-validate
+
+  script:
+    - docker build
+        --pull
+        --tag "core-ai-ci:${CI_COMMIT_SHA}"
+        core_ai
+
+  rules:
+    - changes:
+        - core_ai/app/**/*
+        - core_ai/tests/**/*
+        - core_ai/pyproject.toml
+        - core_ai/Dockerfile
+        - core_ai/docker-compose.yml
+
+
+# GPU가 없는 GitLab Runner에서 Mock 모드로 GPU API 검증
+core-ai-gpu-image-build:
+  stage: build
+  extends:
+    - .core-ai-docker
+
+  needs:
+    - core-ai-test
+
+  script:
+    - docker build
+        --pull
+        --tag "core-ai-gpu-ci:${CI_COMMIT_SHA}"
+        core_ai/gpu_service
+
+    - |
+      CONTAINER_ID="$(
+        docker run -d \
+          -e MODEL_MODE=mock \
+          -e MODEL_WARMUP_ON_START=true \
+          -e GPU_REQUIRE_CUDA=false \
+          -e GPU_DEVICE=cpu \
+          -e GPU_API_KEY=ci-test-key \
+          "core-ai-gpu-ci:${CI_COMMIT_SHA}"
+      )"
+
+      cleanup() {
+        docker logs "$CONTAINER_ID" || true
+        docker rm -f "$CONTAINER_ID" || true
+      }
+      trap cleanup EXIT
+
+      for attempt in $(seq 1 30); do
+        if docker exec "$CONTAINER_ID" python -c "
+      import json
+      import urllib.request
+
+      response = urllib.request.urlopen(
+          'http://127.0.0.1:8080/health',
+          timeout=3,
+      )
+      payload = json.load(response)
+
+      assert response.status == 200
+      assert payload['status'] == 'ready'
+      assert payload['model_mode'] == 'mock'
+      "; then
+          echo "GPU service mock health check passed"
+          exit 0
+        fi
+
+        echo "Waiting for GPU mock service: ${attempt}/30"
+        sleep 2
+      done
+
+      echo "GPU service did not become ready"
+      exit 1
+
+  rules:
+    - changes:
+        - core_ai/gpu_service/**/*

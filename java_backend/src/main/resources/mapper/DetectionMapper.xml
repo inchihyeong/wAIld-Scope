@@ -1,0 +1,441 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.waildscope.backend.domain.detection.mapper.DetectionMapper">
+
+    <!--
+      감지 수신 (POST /internal/v1/detections). 정본은 docs/CORE_AI_SYNC.md 4장.
+
+      record 매핑은 생성자 파라미터 "이름" 으로 붙는다
+      (arg-name-based-constructor-auto-mapping=true). 조회 컬럼에 카멜케이스 별칭 필수.
+
+      XML 주석 안에 하이픈 2개를 쓸 수 없다. SAXParseException 으로 기동이 터진다.
+    -->
+
+    <select id="findRobotRefByDeviceId" resultType="com.waildscope.backend.domain.detection.mapper.DetectionMapper$RobotRef">
+        SELECT r.id      AS robotId,
+               r.team_id AS teamId
+        FROM robots r
+        WHERE r.device_id = #{deviceId}
+          AND r.deleted_at IS NULL
+    </select>
+
+    <!--
+      eventId 기준 upsert.
+
+      ★ ON DUPLICATE KEY UPDATE 에 넣는 컬럼을 신중히 골랐다.
+        AI 원본(species, confidence, 분석상태)만 갱신하고
+        verification_status / species_corrected / verified_by / verified_at 은 건드리지 않는다.
+        사람이 이미 검수한 관측에 재분석 결과가 와도 그 판단이 살아남아야 한다.
+        한 컬럼에 덮어썼다면 여기서 사람의 정정이 조용히 지워진다.
+
+      ★ detected_at 도 갱신하지 않는다. 트랙 시작 시각은 사실이라 재분석으로 바뀌지 않고,
+        바뀌면 시간대 그래프에서 관측이 다른 시간대로 순간이동한다.
+
+      ★ location 은 lat/lng 와 반드시 함께 채운다. POINT(경도, 위도) 순서 주의.
+        SPATIAL 인덱스 컬럼이라 NOT NULL 이다.
+
+      ★ individual_id 는 COALESCE 로 갱신한다. 이 컬럼에는 두 출처가 섞인다 —
+        Core AI 의 animalId 를 해석한 값과 사람이 손으로 붙인 값이다.
+        그냥 VALUES() 로 덮으면 animalId 없이 재전송된 건이 사람의 개체 지정을 NULL 로
+        지운다. 종 정정(species_corrected)을 원본과 분리한 것과 같은 이유다 - 사람이 이긴다.
+        ⚠️ 대신 Core AI 가 개체를 "떼는" 것은 표현할 수 없다. 지금 계약에 해제 신호가
+           없어서 문제가 안 되고, 생기면 그때 별도 필드로 받아야 한다.
+    -->
+    <insert id="upsert">
+        INSERT INTO detections (
+            source_event_id, encounter_id, team_id, robot_id, individual_id,
+            species, confidence, detection_confidence, analysis_status, identity_status,
+            lat, lng, location,
+            temperature, humidity,
+            image_url, image_width, image_height,
+            detected_at, duration_ms, ingested_at
+        ) VALUES (
+            #{d.sourceEventId}, #{d.encounterId}, #{d.teamId}, #{d.robotId}, #{d.individualId},
+            #{d.species}, #{d.confidence}, #{d.detectionConfidence}, #{d.analysisStatus}, #{d.identityStatus},
+            #{d.lat}, #{d.lng}, ST_SRID(POINT(#{d.lng}, #{d.lat}), 4326),
+            #{d.temperature}, #{d.humidity},
+            #{d.imageKey}, #{d.imageWidth}, #{d.imageHeight},
+            #{d.detectedAt}, #{d.durationMs}, #{d.ingestedAt}
+        )
+        ON DUPLICATE KEY UPDATE
+            encounter_id         = COALESCE(VALUES(encounter_id), encounter_id),
+            individual_id        = COALESCE(VALUES(individual_id), individual_id),
+            species              = VALUES(species),
+            confidence           = VALUES(confidence),
+            detection_confidence = VALUES(detection_confidence),
+            analysis_status      = VALUES(analysis_status),
+            identity_status      = VALUES(identity_status),
+            lat                  = VALUES(lat),
+            lng                  = VALUES(lng),
+            location             = VALUES(location),
+            temperature          = VALUES(temperature),
+            humidity             = VALUES(humidity),
+            image_url            = VALUES(image_url),
+            image_width          = VALUES(image_width),
+            image_height         = VALUES(image_height),
+            duration_ms          = VALUES(duration_ms)
+    </insert>
+
+    <!--
+      upsert 후 id 조회.
+
+      useGeneratedKeys 를 쓰지 않는 이유: ON DUPLICATE KEY UPDATE 로 기존 행을 갱신하면
+      MySQL 이 돌려주는 LAST_INSERT_ID 가 실제 행 id 와 다를 수 있다.
+      eventId 가 UNIQUE 라 이 조회가 확실하다.
+    -->
+    <select id="findIdBySourceEventId" resultType="java.lang.Long">
+        SELECT id FROM detections WHERE source_event_id = #{sourceEventId}
+    </select>
+
+    <!--
+      목록 조회 조건 (GET /detections). 정본은 docs/API_SPEC.md 5.2.
+
+      ★ 종 필터·표시는 COALESCE(species_corrected, species) 를 쓴다.
+        사람이 고라니로 고친 건을 "고라니" 로 검색했을 때 안 나오면 정정이 무의미해진다.
+        단 이 조건은 함수라 idx_det_team_species 를 타지 못한다 —
+        team_id + detected_at 으로 먼저 좁혀지므로 지금 규모에선 문제가 없다.
+
+      ★ 기간은 반열림 [from, to). 일·주 경계가 겹치지 않는다.
+
+      ★ FALSE_POSITIVE 는 기본으로 뺀다. 사람이 "오탐" 이라고 지운 데이터가
+        목록·통계에 그대로 남으면 검수 기능 자체가 무의미해진다.
+        REVIEW 화면만 includeFalsePositive=true 로 포함한다.
+    -->
+    <sql id="searchWhere">
+        WHERE d.team_id = #{c.teamId}
+        <if test="c.from != null">      AND d.detected_at &gt;= #{c.from}   </if>
+        <if test="c.to != null">        AND d.detected_at &lt;  #{c.to}     </if>
+        <if test="c.robotUid != null">  AND r.robot_uid = #{c.robotUid}     </if>
+        <if test="c.species != null">   AND COALESCE(d.species_corrected, d.species) = #{c.species} </if>
+        <if test="c.minConfidence != null"> AND d.confidence &gt;= #{c.minConfidence} </if>
+        <if test="c.maxConfidence != null"> AND d.confidence &lt;= #{c.maxConfidence} </if>
+        <if test="!c.includeFalsePositive">
+            AND d.verification_status &lt;&gt; 'FALSE_POSITIVE'
+        </if>
+        <if test="c.verificationStatuses != null and !c.verificationStatuses.isEmpty()">
+            AND d.verification_status IN
+            <foreach item="s" collection="c.verificationStatuses" open="(" separator="," close=")">
+                #{s}
+            </foreach>
+        </if>
+    </sql>
+
+    <!--
+      ★ ORDER BY 의 ${} 는 문자열이 그대로 꽂힌다. 쿼리 파라미터를 여기 흘리면 SQL 인젝션이다.
+        DetectionSearchCondition 이 화이트리스트로 걸러낸 값만 들어온다 — 그쪽을 먼저 볼 것.
+        id 를 2차 정렬로 두는 이유: 같은 시각의 행이 여럿이면 페이지마다 순서가 흔들려
+        같은 행이 두 페이지에 나오거나 빠진다.
+    -->
+    <select id="search" resultType="DetectionSummaryResponse">
+        SELECT d.id                                        AS id,
+               r.robot_uid                                 AS robotUid,
+               r.name                                      AS robotName,
+               COALESCE(d.species_corrected, d.species)    AS species,
+               d.species                                   AS originalSpecies,
+               d.confidence                                AS confidence,
+               d.verification_status                       AS verificationStatus,
+               d.lat                                       AS lat,
+               d.lng                                       AS lng,
+               d.temperature                               AS temperature,
+               d.humidity                                  AS humidity,
+               d.image_url                                 AS imageUrl,
+               <!-- ★ image_url 컬럼에는 S3 객체 키가 들어 있다. 서비스가 presigned URL 로 바꾼다. -->
+               d.individual_id                             AS individualId,
+               ai.label                                    AS individualLabel,
+               d.detected_at                               AS detectedAt
+        FROM detections d
+        JOIN robots r ON r.id = d.robot_id
+        LEFT JOIN animal_individuals ai ON ai.id = d.individual_id
+        <include refid="searchWhere"/>
+        ORDER BY d.${c.sortColumn} ${c.sortDirection}, d.id DESC
+        LIMIT #{c.limit} OFFSET #{c.offset}
+    </select>
+
+    <select id="countBy" resultType="long">
+        SELECT COUNT(*)
+        FROM detections d
+        JOIN robots r ON r.id = d.robot_id
+        <include refid="searchWhere"/>
+    </select>
+
+    <!--
+      감지 상세 (GET /detections/{id}). 정본은 docs/API_SPEC.md 5.3.
+
+      ★ team_id 를 같이 뽑는다. 이 API 는 teamId 파라미터를 받지 않으므로
+        행에서 소유 팀을 알아내야 권한을 검증할 수 있다. 응답에는 나가지 않는다.
+
+      ★ FALSE_POSITIVE 여부로 거르지 않는다. 검수 화면에서 "오탐으로 표시한 건" 을
+        다시 열어 되돌릴 수 있어야 한다.
+
+      ★ verified_by 는 users 를 LEFT JOIN 한다. 검수자가 탈퇴하면 이름이 null 로 오는데,
+        그때 응답에서 verifiedBy 를 통째로 빼면 "검수한 적 없음" 과 구분되지 않는다.
+        (탈퇴 처리 규칙 자체는 미정 — FE 리뷰 지적 10번)
+    -->
+    <select id="findDetailById" resultType="com.waildscope.backend.domain.detection.dto.DetectionDetailResponse$Row">
+        SELECT d.id                                     AS id,
+               d.team_id                                AS teamId,
+               r.robot_uid                              AS robotUid,
+               r.name                                   AS robotName,
+               COALESCE(d.species_corrected, d.species) AS species,
+               d.species                                AS originalSpecies,
+               d.confidence                             AS confidence,
+               d.detection_confidence                   AS detectionConfidence,
+               d.verification_status                    AS verificationStatus,
+               d.verified_by                            AS verifiedById,
+               u.name                                   AS verifiedByName,
+               d.verified_at                            AS verifiedAt,
+               d.lat                                    AS lat,
+               d.lng                                    AS lng,
+               d.temperature                            AS temperature,
+               d.humidity                               AS humidity,
+               d.image_url                              AS imageKey,
+               d.image_width                            AS imageWidth,
+               d.image_height                           AS imageHeight,
+               d.duration_ms                            AS durationMs,
+               d.individual_id                          AS individualId,
+               ai.label                                 AS individualLabel,
+               ai.nickname                              AS individualNickname,
+               d.detected_at                            AS detectedAt,
+               d.created_at                             AS createdAt
+        FROM detections d
+        JOIN robots r ON r.id = d.robot_id
+        LEFT JOIN users u ON u.id = d.verified_by
+        LEFT JOIN animal_individuals ai ON ai.id = d.individual_id
+        WHERE d.id = #{id}
+    </select>
+
+    <!--
+      검수 반영 (PATCH .../verification). 정본은 docs/API_SPEC.md 5.4.
+
+      ★ 원본 species 는 절대 건드리지 않는다. 정정값은 species_corrected 에 따로 둔다 —
+        Core AI 에 "원본이 뭐였고 사람이 뭐로 고쳤는지" 를 돌려줘야 재학습에 쓸 수 있다.
+
+      ★ 파라미터가 null 이면 그대로 NULL 이 들어간다. 이게 의도다:
+        CORRECTED 가 아니면 species_corrected 를 지우고,
+        UNVERIFIED(되돌리기)면 검수자·검수시각까지 지운다. 판단은 서비스가 한다.
+    -->
+    <update id="updateVerification">
+        UPDATE detections
+           SET verification_status = #{status},
+               species_corrected   = #{species},
+               verified_by         = #{verifiedBy},
+               verified_at         = #{verifiedAt}
+         WHERE id = #{id}
+    </update>
+
+    <!--
+      지도 마커 (GET /detections/map). 정본은 docs/API_SPEC.md 5.8.
+
+      ★ SPATIAL 인덱스(location)가 아니라 lat/lng 범위로 좁힌다.
+        SPATIAL 은 단독 인덱스라 team_id 와 같이 못 타는데, 지도는 항상 팀으로 먼저 걸린다.
+        idx_det_team_geo (team_id, lat, lng) 가 이 쿼리를 위해 있는 인덱스다.
+
+      ★ 이미지를 뽑지 않는다. presigned URL 이 개당 550~650자라 2000개면 1.2MB 인데
+        대부분 눌러보지도 않는다. 팝업은 GET /detections/{id} 로 받는다.
+
+      ★ 정렬이 있어야 잘리는 기준이 정해진다. 최신순이라 limit 에 걸려도
+        "최근 것부터" 남고, 같은 시각이 여럿이면 id 로 순서를 고정한다.
+
+      ★ LIMIT 은 limit+1 이다. 한 건 더 나오면 잘렸다는 뜻 (truncated).
+    -->
+    <select id="findMarkers" resultType="com.waildscope.backend.domain.detection.dto.MapMarkerResponse$Marker">
+        SELECT d.id                                     AS id,
+               COALESCE(d.species_corrected, d.species) AS species,
+               d.lat                                    AS lat,
+               d.lng                                    AS lng,
+               d.detected_at                            AS detectedAt
+        FROM detections d
+        <include refid="geoWhere"/>
+        ORDER BY d.detected_at DESC, d.id DESC
+        LIMIT #{c.fetchLimit}
+    </select>
+
+    <!-- 지도·히트맵이 같이 쓰는 조건. 한쪽만 고치면 두 화면이 다른 데이터를 보여준다. -->
+    <sql id="geoWhere">
+        WHERE d.team_id = #{c.teamId}
+          AND d.verification_status &lt;&gt; 'FALSE_POSITIVE'
+          AND d.lat BETWEEN #{c.bounds.minLat} AND #{c.bounds.maxLat}
+          AND d.lng BETWEEN #{c.bounds.minLng} AND #{c.bounds.maxLng}
+        <if test="c.from != null">    AND d.detected_at &gt;= #{c.from} </if>
+        <if test="c.to != null">      AND d.detected_at &lt;  #{c.to}   </if>
+        <if test="c.species != null"> AND COALESCE(d.species_corrected, d.species) = #{c.species} </if>
+    </sql>
+
+    <!--
+      히트맵 격자 (GET /detections/heatmap). 정본은 docs/API_SPEC.md 5.9.
+
+      ★ ROUND 로 묶는다. 지오해시 라이브러리가 필요 없고, 프론트가 precision 을 바꾸면
+        격자 크기가 바로 따라온다.
+
+      ★ 상한(LIMIT)을 두지 않는다. 잘린 데이터로 밀도를 그리면 "동물이 적은 곳" 과
+        "잘려나간 곳" 이 화면에서 구분되지 않는다. 셀 수는 precision 으로 조절한다.
+
+      ★ ROUND 를 쓰면 lat/lng 인덱스를 못 타지만, BETWEEN 으로 team_id + 좌표 범위가
+        먼저 좁혀진 뒤 그룹핑이 일어나므로 실제로 훑는 행 수는 화면 안쪽뿐이다.
+    -->
+    <select id="findHeatmapCells" resultType="com.waildscope.backend.domain.detection.dto.HeatmapResponse$Cell">
+        <!--
+          ★ 밀도도 관측 횟수다. 트랙 수로 그리면 트래커가 자주 끊긴 지점이
+            동물이 많이 나온 곳처럼 붉게 보인다. 사실이 아닌 지도가 나간다.
+            COALESCE 이유는 DetectionStatsMapper.xml 의 observationCount 주석 참고.
+        -->
+        SELECT ROUND(d.lat, #{c.precision})            AS lat,
+               ROUND(d.lng, #{c.precision})            AS lng,
+               COUNT(DISTINCT COALESCE(d.encounter_id, d.id)) AS count
+        FROM detections d
+        <include refid="geoWhere"/>
+        GROUP BY ROUND(d.lat, #{c.precision}), ROUND(d.lng, #{c.precision})
+    </select>
+
+    <!--
+      CSV 내보내기 (GET /detections/export). 정본은 docs/API_SPEC.md 5.10.
+
+      ★ detected_at 을 tz 기준 지역 시각 문자열로 만들어서 내보낸다.
+        연구자가 엑셀에서 바로 쓰는 값이라 UTC 로 주면 매번 손으로 9시간을 더해야 한다.
+        존 이름이 아니라 고정 오프셋을 넘기는 이유는 통계 쿼리와 같다 —
+        mysql.time_zone_* 이 없는 환경에서 존 이름은 에러가 아니라 조용히 NULL 이 된다.
+
+      ★ 국명·학명은 species 마스터를 LEFT JOIN 한다. 마스터에 없는 종이면 코드로 폴백한다.
+    -->
+    <sql id="exportWhere">
+        WHERE d.team_id = #{p.teamId}
+          AND d.detected_at &gt;= #{p.from}
+          AND d.detected_at &lt;  #{p.to}
+          AND d.verification_status &lt;&gt; 'FALSE_POSITIVE'
+        <if test="p.species != null">
+            AND COALESCE(d.species_corrected, d.species) = #{p.species}
+        </if>
+    </sql>
+
+    <select id="countForExport" resultType="long">
+        SELECT COUNT(*)
+        FROM detections d
+        <include refid="exportWhere"/>
+    </select>
+
+    <select id="streamForExport" resultType="com.waildscope.backend.domain.detection.dto.DetectionExportRow">
+        SELECT d.id                                     AS id,
+               DATE_FORMAT(CONVERT_TZ(d.detected_at, '+00:00', #{p.tzOffset}),
+                           '%Y-%m-%d %H:%i:%s')         AS detectedAt,
+               r.name                                   AS robotName,
+               COALESCE(d.species_corrected, d.species) AS species,
+               COALESCE(s.label_ko, COALESCE(d.species_corrected, d.species)) AS nameKo,
+               s.scientific_name                        AS scientificName,
+               d.confidence                             AS confidence,
+               d.verification_status                    AS verificationStatus,
+               d.lat                                    AS lat,
+               d.lng                                    AS lng,
+               ai.label                                 AS individualLabel
+        FROM detections d
+        JOIN robots r ON r.id = d.robot_id
+        LEFT JOIN species s ON s.code = COALESCE(d.species_corrected, d.species)
+        LEFT JOIN animal_individuals ai ON ai.id = d.individual_id
+        <include refid="exportWhere"/>
+        ORDER BY d.detected_at DESC, d.id DESC
+    </select>
+
+    <select id="findVerificationById"
+            resultType="com.waildscope.backend.domain.detection.mapper.DetectionMapper$VerificationRow">
+        SELECT d.id                                     AS id,
+               d.team_id                                AS teamId,
+               d.verification_status                    AS verificationStatus,
+               COALESCE(d.species_corrected, d.species) AS species,
+               d.species                                AS originalSpecies,
+               d.verified_by                            AS verifiedById,
+               u.name                                   AS verifiedByName,
+               d.verified_at                            AS verifiedAt
+        FROM detections d
+        LEFT JOIN users u ON u.id = d.verified_by
+        WHERE d.id = #{id}
+    </select>
+
+    <!--
+      Core AI 피드백 pull (GET /internal/v1/corrections).
+      정본은 docs/other/Java-내부-API-구현-요청-계약.md 2장.
+
+      ★ 사람이 검수한 것만 나간다. UNVERIFIED 는 "아직 아무도 안 봤다" 라서
+        저쪽에 알려줄 판단이 없다.
+
+      ★ 정렬에 d.id 를 붙였다. 계약 커서는 verifiedAt 하나뿐인데 초 단위라
+        같은 초에 여러 건이 있으면 정렬이 흔들려 페이지 경계가 호출마다 달라진다.
+        since 가 inclusive 라 유실은 없지만, 경계가 고정돼야 재현이 된다.
+
+      ★ source_event_id 가 NULL 인 행은 뺀다. Core AI 가 매칭할 수 있는 키가
+        그것뿐이라 null 을 보내면 저쪽에서 그대로 버려진다.
+
+      ★ LIMIT 에 +1 을 하지 않는다 - 서비스가 limit+1 을 넘겨준다.
+        넘치는 1건으로 hasMore 를 판정하고 응답에서는 잘라낸다.
+    -->
+    <select id="findCorrections" resultType="CorrectionItem">
+        SELECT d.source_event_id     AS eventId,
+               d.verification_status AS verificationStatus,
+               d.species_corrected   AS correctedSpecies,
+               d.verified_at         AS verifiedAt
+        FROM detections d
+        WHERE d.verification_status IN ('VERIFIED', 'CORRECTED', 'FALSE_POSITIVE')
+          AND d.verified_at IS NOT NULL
+          AND d.source_event_id IS NOT NULL
+        <if test="since != null">
+          AND d.verified_at &gt;= #{since}
+        </if>
+        ORDER BY d.verified_at, d.id
+        LIMIT #{limit}
+    </select>
+
+    <!--
+      한 초에 걸린 검수 전부. 페이지 경계가 그 초를 가를 때만 부른다.
+
+      ★ 커서가 초 단위라 그 초의 일부만 내보내면 nextSince 가 입력 커서와 같아져
+        Core AI 가 같은 페이지를 영원히 다시 받는다. 더미 데이터가 57건을 한 초에
+        검수해 둬서 limit=3 으로 실제 재현했다.
+        여기서 그 초를 통째로 채워 페이지가 항상 초 경계에서 끝나게 만든다.
+    -->
+    <select id="findCorrectionsAt" resultType="CorrectionItem">
+        SELECT d.source_event_id     AS eventId,
+               d.verification_status AS verificationStatus,
+               d.species_corrected   AS correctedSpecies,
+               d.verified_at         AS verifiedAt
+        FROM detections d
+        WHERE d.verification_status IN ('VERIFIED', 'CORRECTED', 'FALSE_POSITIVE')
+          AND d.verified_at = #{verifiedAt}
+          AND d.source_event_id IS NOT NULL
+        ORDER BY d.id
+    </select>
+
+    <!--
+      개체 연결 (API_SPEC 6.4 / 6.5).
+
+      ★ individual_id 를 함께 읽는 이유: 다른 개체로 옮기면 "이전 개체" 의 통계도
+        다시 계산해야 한다. 옛 값을 모르면 그쪽 seen_count 가 1 만큼 부풀어 남고,
+        파생값이라 나중에 봐도 틀렸는지 알 수 없다.
+    -->
+    <select id="findIndividualRefById"
+            resultType="com.waildscope.backend.domain.detection.mapper.DetectionMapper$IndividualRef">
+        SELECT d.id            AS id,
+               d.team_id       AS teamId,
+               d.individual_id AS individualId
+        FROM detections d
+        WHERE d.id = #{id}
+    </select>
+
+    <update id="updateIndividual">
+        UPDATE detections
+        SET individual_id = #{individualId}
+        WHERE id = #{id}
+    </update>
+
+    <!--
+      병합 시 감지를 통째로 옮긴다. 반환값(옮긴 건수)을 응답에 그대로 쓴다.
+
+      여기서는 affected rows 를 그대로 믿어도 된다. upsert 와 달리
+      "몇 행이 바뀌었나" 가 아니라 "몇 행이 매칭됐나" 가 곧 답이기 때문이다
+      (fromId 와 toId 가 다르므로 매칭된 행은 반드시 값이 바뀐다).
+    -->
+    <update id="moveIndividual">
+        UPDATE detections
+        SET individual_id = #{toId}
+        WHERE individual_id = #{fromId}
+    </update>
+
+</mapper>

@@ -1,0 +1,148 @@
+include:
+  - path: airflow/docker-compose.yml
+    env_file: airflow/.env
+
+# .env 전체를 컨테이너에 주입한다. 아래 environment 블록은 열거한 변수만 넘기는데,
+# 그 목록에서 빠진 값은 컨테이너 안에서 코드 기본값으로 조용히 되돌아간다. 실제로
+# SPECIES_IDENTITY_MODES_JSON·ENCOUNTER_MAX_GAP_SECONDS 처럼 판정을 바꾸는 값들이
+# 누락되어 있었고, .env 를 고쳐도 도커에서는 아무 일도 일어나지 않았다.
+# environment 가 env_file 보다 우선하므로 CLICKHOUSE_HOST 같은 클라우드 전용 값은
+# 그대로 유지된다. required: false 라서 .env 없이 .env.example 만 있어도 기동한다.
+x-core-env-file: &core_env_file
+  - path: .env
+    required: false
+
+services:
+  # One-shot schema bootstrap. It reuses the original ClickHouseWriter DDL and
+  # creates all Core AI, telemetry, operational and Re-ID tables in the external
+  # ClickHouse service. CREATE IF NOT EXISTS makes reruns safe.
+  clickhouse-init:
+    build:
+      context: .
+    env_file: *core_env_file
+    command: python -m app.bootstrap_clickhouse
+    environment: &core_environment
+      APP_ENV: docker
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:?Set CLICKHOUSE_HOST in .env}
+      CLICKHOUSE_PORT: ${CLICKHOUSE_PORT:-8443}
+      CLICKHOUSE_DATABASE: ${CLICKHOUSE_DATABASE:-core_ai}
+      CLICKHOUSE_USERNAME: ${CLICKHOUSE_USERNAME:?Set CLICKHOUSE_USERNAME in .env}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}
+      CLICKHOUSE_SECURE: ${CLICKHOUSE_SECURE:-true}
+      AWS_REGION: ${AWS_REGION:-ap-northeast-2}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      S3_BUCKET: ${S3_BUCKET:-wildlife-core-ai-local}
+      PRESIGNED_URL_TTL_SECONDS: ${PRESIGNED_URL_TTL_SECONDS:-300}
+      INPUT_SQS_QUEUE_URL: ${INPUT_SQS_QUEUE_URL:-}
+      INPUT_SQS_WAIT_TIME_SECONDS: ${INPUT_SQS_WAIT_TIME_SECONDS:-20}
+      INPUT_SQS_BATCH_SIZE: ${INPUT_SQS_BATCH_SIZE:-10}
+      INPUT_SQS_ERROR_BACKOFF_SECONDS: ${INPUT_SQS_ERROR_BACKOFF_SECONDS:-5}
+      INFERENCE_PROVIDER: ${INFERENCE_PROVIDER:-mock}
+      EXTERNAL_GPU_BASE_URL: ${EXTERNAL_GPU_BASE_URL:-}
+      EXTERNAL_GPU_API_KEY: ${EXTERNAL_GPU_API_KEY:-}
+      EXTERNAL_GPU_TIMEOUT_SECONDS: ${EXTERNAL_GPU_TIMEOUT_SECONDS:-60}
+      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-2152}
+      SPECIES_TAXONOMY_VERSION: ${SPECIES_TAXONOMY_VERSION:-wildlife-core-v1}
+      EDGE_SPECIES_MAPPING_JSON: ${EDGE_SPECIES_MAPPING_JSON:-{}}
+      SPECIES_CONFIRMATION_THRESHOLD: ${SPECIES_CONFIRMATION_THRESHOLD:-0.80}
+      MATCH_SIMILARITY_THRESHOLD: ${MATCH_SIMILARITY_THRESHOLD:-0.45}
+      NEW_SIMILARITY_THRESHOLD: ${NEW_SIMILARITY_THRESHOLD:-0.28}
+      MIN_CANDIDATE_MARGIN: ${MIN_CANDIDATE_MARGIN:-0.10}
+      MIN_EMBEDDING_QUALITY: ${MIN_EMBEDDING_QUALITY:-0.60}
+      WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-1}
+      WORKER_ID: ${WORKER_ID:-core-worker}
+      WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-300}
+      JAVA_GOLD_BASE_URL: ${JAVA_GOLD_BASE_URL:-}
+      JAVA_GOLD_API_KEY: ${JAVA_GOLD_API_KEY:-}
+      JAVA_GOLD_TIMEOUT_SECONDS: ${JAVA_GOLD_TIMEOUT_SECONDS:-30}
+      DETECTION_SINK_ENABLED: ${DETECTION_SINK_ENABLED:-false}
+      DETECTION_SINK_TRANSPORT: ${DETECTION_SINK_TRANSPORT:-sqs}
+      DETECTION_SQS_QUEUE_URL: ${DETECTION_SQS_QUEUE_URL:-}
+      DETECTION_SINK_POLL_SECONDS: ${DETECTION_SINK_POLL_SECONDS:-10}
+      DETECTION_SINK_BATCH_SIZE: ${DETECTION_SINK_BATCH_SIZE:-500}
+      # The cloud Go telemetry-ingestion service now owns TELEMETRY_QUEUE_URL.
+      # Keep the legacy Python consumer disabled unless explicitly started with
+      # --profile legacy-ingestion for compatibility or troubleshooting.
+      SQS_CONSUMER_ENABLED: ${SQS_CONSUMER_ENABLED:-false}
+      IMAGE_ANALYSIS_QUEUE_URL: ${IMAGE_ANALYSIS_QUEUE_URL:-}
+      TELEMETRY_QUEUE_URL: ${TELEMETRY_QUEUE_URL:-}
+      SQS_CONSUMER_WAIT_SECONDS: ${SQS_CONSUMER_WAIT_SECONDS:-20}
+      SQS_CONSUMER_MAX_MESSAGES: ${SQS_CONSUMER_MAX_MESSAGES:-10}
+      SQS_CONSUMER_VISIBILITY_TIMEOUT_SECONDS: ${SQS_CONSUMER_VISIBILITY_TIMEOUT_SECONDS:-120}
+      JAVA_GOLD_DELIVERY_ENABLED: ${JAVA_GOLD_DELIVERY_ENABLED:-false}
+      JAVA_GOLD_MAX_PAYLOAD_BYTES: ${JAVA_GOLD_MAX_PAYLOAD_BYTES:-10000000}
+      SPRING_CORRECTIONS_PULL_ENABLED: ${SPRING_CORRECTIONS_PULL_ENABLED:-false}
+      SPRING_CORRECTIONS_PAGE_LIMIT: ${SPRING_CORRECTIONS_PAGE_LIMIT:-500}
+      DAILY_REPORT_ENABLED: ${DAILY_REPORT_ENABLED:-false}
+      DAILY_REPORT_DELIVERY_ENABLED: ${DAILY_REPORT_DELIVERY_ENABLED:-false}
+      GMS_API_KEY: ${GMS_API_KEY:-}
+      GMS_OPENAI_BASE_URL: ${GMS_OPENAI_BASE_URL:-https://gms.ssafy.io/gmsapi/api.openai.com/v1}
+      DAILY_REPORT_LLM_MODEL: ${DAILY_REPORT_LLM_MODEL:-gpt-5.2}
+    restart: "no"
+
+  core-api:
+    build:
+      context: .
+    env_file: *core_env_file
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    environment: *core_environment
+    ports:
+      - "8000:8000"
+    depends_on:
+      clickhouse-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Consumes S3 ObjectCreated notifications from image-analysis-queue and
+  # registers observations in the existing ClickHouse job pipeline.
+  sqs-ingestion:
+    build:
+      context: .
+    env_file: *core_env_file
+    command: python -m app.sqs_ingestion
+    environment: *core_environment
+    depends_on:
+      clickhouse-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  core-worker:
+    build:
+      context: .
+    env_file: *core_env_file
+    command: python -m app.worker
+    environment: *core_environment
+    depends_on:
+      clickhouse-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Pushes per-event detections to Spring (docs/CORE_AI_SYNC.md path 1).
+  detection-sink:
+    build:
+      context: .
+    env_file: *core_env_file
+    command: python -m app.detection_sink
+    environment: *core_environment
+    depends_on:
+      clickhouse-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Compatibility-only legacy consumer. The cloud Go service owns the telemetry
+  # queue now, so this service is excluded from a normal `docker compose up`.
+  # Start explicitly only when reproducing the former behavior:
+  # docker compose --profile legacy-ingestion up sqs-consumer
+  sqs-consumer:
+    profiles: ["legacy-ingestion"]
+    build:
+      context: .
+    env_file: *core_env_file
+    command: python -m app.sqs_consumer
+    environment: *core_environment
+    depends_on:
+      clickhouse-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
